@@ -17,10 +17,7 @@ We developed this app having the following goals in mind:
 - Provide **full topic/task transparency** to a team, group or family.
 - Don't rely on **heavy frameworks** or libraries which require dedicated skills and knowledge.
 - Ensure **"Security by Design"** through strict headers, CSRF/XSS prevention, and rigorous testing.
-- Slim and **modern so
-<img width="2010" height="1066" alt="board" src="https://github.com/user-attachments/assets/dacb644c-70f0-44e4-8423-8d70ebebdc25" />
-<img width="2010" height="1066" alt="board" src="https://github.com/user-attachments/assets/dacb644c-70f0-44e4-8423-8d70ebebdc25" />
-ftware architecture** using Go and Vanilla JavaScript.
+- Slim and **modern software architecture** using Go and Vanilla JavaScript.
 - Rely only on **few dependencies** to significantly reduce the **Supply Chain Attack surface**.
 - **No tracking, telemetry or any other "calling home"** functions.
 - Easy to deploy and use.
