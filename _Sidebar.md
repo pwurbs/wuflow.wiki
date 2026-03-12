@@ -1,6 +1,4 @@
-### Overview
+### General
 * [[Overview]]
+* [[Usage Guide]]
 
-### API
-* [[Authentifizierung]]
-* [[Endpunkte]]
