@@ -97,22 +97,6 @@ As the app only offers unencrypted HTTP, **it is mandatory to run it behind a re
 ## Home Assistant Add-on
 For instructions on how to deploy wuFlow as a Home Assistant Add-on, please refer to the [Home Assistant Add-on documentation](home-assistant-addon/README.md).
 
-## Usage Guide
-Please refer to the [Usage Guide](docs/usage-guide.md) for a brief overview on how to navigate the app, manage issues, and use the Kanban board.
-
-## Technical Documentation
-For deeper technical insights, architecture overviews, and detailed functional descriptions, please explore the markdown files provided in the [`docs/`](docs/) folder:
-
-- [API Design](docs/api.md)
-- [Swagger](docs/swagger.json)
-- [User Management](docs/user-management.md)
-- [Input Validation](docs/input-validation.md)
-- [Client Security](docs/client-security.md)
-- [Markdown Security & Sanitization](docs/markdown-security.md)
-- [Concurrency Control](docs/concurrency-control.md)
-- [Lazy Loading / Data Fetching](docs/lazy-loading.md)
-- [Testing](docs/testing.md)
-
 ## Outlook
 We plan to add the following features in the future:
 - Dependencies between Issues
