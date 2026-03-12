@@ -1,4 +1,4 @@
-### General
-* [[Overview]]
-* [[Usage Guide]]
+## General
+### [[Overview]]
+### [[Usage Guide]]
 
