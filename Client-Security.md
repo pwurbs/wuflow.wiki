@@ -82,4 +82,4 @@ The application uses a `neuteredFileSystem` wrapper for static assets. This prev
 
 ## Application-Level Security
 
-- **Markdown & XSS Protection**: User-generated content (like issue descriptions) is sanitized on the client side using DOMPurify. See [markdown-security.md](./markdown-security.md) for details on the data flow and sanitization policy.
+- **Markdown & XSS Protection**: User-generated content (like issue descriptions) is sanitized on the client side using DOMPurify. See [[Markdown Security]] for details on the data flow and sanitization policy.
