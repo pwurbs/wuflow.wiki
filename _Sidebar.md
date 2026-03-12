@@ -1,4 +1,3 @@
-## General
 ### [[Overview]]
 ### [[Usage Guide]]
 
