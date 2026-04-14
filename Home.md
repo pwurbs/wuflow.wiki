@@ -1,5 +1,5 @@
 
-<img width="100" alt="logo" src="https://github.com/user-attachments/assets/aa42b51d-0c54-4ecd-83f8-0fbd20cfe945" />
+<img width="100" alt="logo" src="https://github.com/pwurbs/wuflow/blob/main/static/logo.png" />
 
 
 wuFlow is a simple, modern, and lightweight issue tracking and planning application. It is designed to combine the immediate visual overview of a classic Kanban board with structural planning capabilities to help you organize tasks effectively without unnecessary complexity.
