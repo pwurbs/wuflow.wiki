@@ -2,6 +2,9 @@
 * [[Why]]
 * [[Overview]]
 * [[Usage Guide]]
+* [[Configuration]]
+* [[Deployment]]
+* [[Home-Assistant-Addon]]
 
 ### Implementation Details
 * [[User Management]]
