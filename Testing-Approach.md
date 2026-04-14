@@ -1,4 +1,3 @@
-
 # Testing Approach
 
 ## Overview
@@ -23,7 +22,8 @@ All business logic, database interactions (via interfaces), and API handlers mus
 ## Fuzz Testing (Go)
 We use Go's native fuzzing (`go test -fuzz`) to discover edge-case panics and security bypasses in our validation logic.
 * **Focus:** NUL byte stripping, HTML tag removal from plain-text fields (Title), and password normalization across complex character sets.
-* **Markdown:** Note that the Markdown **description** field is *not* sanitized by the backend (only length-checked). 
+* **Markdown:** Note that the Markdown **description** field is *not* sanitized by the backend (only length-checked). Sanitization is a frontend responsibility. See [[Markdown Security]].
+
 
 ## Frontend Unit Testing (Plain JS)
 Since the frontend contains complex state logic, we do not rely solely on the browser for testing.
@@ -32,7 +32,7 @@ Any JavaScript file containing "decisions" (if/else, state transitions, data map
 * **Requirement:** Decouple state logic from the DOM.
 * **Tool:** Vitest (preferred for speed).
 * **Why:** Testing state transitions in a unit test is ~100x faster than in a browser.
-All Unit tests are located in the `static/js` directory.
+All Unit tests are located in the [static/js](static/js/README.md) directory.
 
 
 ## End-to-End (E2E) Tests
@@ -40,7 +40,7 @@ We use **Playwright** to ensure that the essential user related functions are wo
 * **Focus:** Authentication flows, multi-step forms, and "critical path" UI rendering.
 * **Policy:** We do not track code coverage for Playwright in SonarQube. E2E tests prove *functionality*, while Unit tests prove *logic correctness*. High E2E coverage often provides a false sense of security regarding edge cases.
 This E2E test acts also as a kind of smoke or regression test.
-All E2E tests are located in the `playwright` directory.
+All E2E tests are located in the [playwright](playwright/README.md) directory.
 
 
 ## Quality Gate & SonarQube

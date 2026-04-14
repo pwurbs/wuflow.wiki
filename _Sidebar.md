@@ -15,7 +15,7 @@
 * [[Lazy Loading]]
 
 ### API
-* [[API Design]]
+* [[API]]
 * [[Swagger]]
 
 ### Testing
