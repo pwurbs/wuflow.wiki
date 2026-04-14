@@ -30,7 +30,7 @@
 
 To prevent XSS while allowing rich text editing, the description field uses Markdown natively instead of HTML. 
 
-For full details on the end-to-end data flow, frontend sanitization layers (using DOMPurify), and allowed Markdown/HTML mappings, please refer to the comprehensive [Markdown Security & Sanitization](markdown-security.md) documentation.
+For full details on the end-to-end data flow, frontend sanitization layers (using DOMPurify), and allowed Markdown/HTML mappings, please refer to the comprehensive [[Markdown-Security]] documentation.
 
 ## Plain-Text Sanitization
 The backend automatically strips ALL HTML tags and NUL bytes (`\x00`) from fields intended to be plain-text:
