@@ -30,3 +30,7 @@ The same way, you can access the app at `http://localhost:8080` and login with e
 
 ### Reverse Proxy
 As the app only offers unencrypted HTTP, **it is mandatory to run it behind a reverse proxy** (e.g. Nginx, Caddy, Traefik) that **handles TLS termination** and forwards requests to the app. Otherwise, it would not be possible to use the secure cookie flag, which is mandatory for the security of the application. The reverse proxy should also be configured to forward the actual client IP to the app using the configured **Remote IP Header**.
+
+For the Remote IP Header to work correctly and securely:
+- **Firewall wuFlow's port** so it is only reachable from the reverse proxy, not directly from the internet or untrusted networks.
+- **Configure the proxy to overwrite the header**, not append to it. For example, in Nginx use `proxy_set_header X-Forwarded-For $remote_addr;` rather than `proxy_add_header`. If the proxy appends its value to any client-supplied header, wuFlow cannot distinguish the real client IP from an attacker-controlled value, and all clients through the proxy will share a single rate-limit bucket.
