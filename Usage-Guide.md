@@ -137,6 +137,8 @@ Archived issues are read-only. Users owning the Admin or Sysadmin role are entit
 
 ## The Project Settings View
 
+<img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/project-settings.png" alt="Project Settings" width="500">
+
 The Project Settings View is available for users with Admin or Sysadmin role. It allows managing **labels** for the currently selected project. Switch between projects using the project selector at the top of the view to manage labels per project.
 
 ### Labels
@@ -144,7 +146,7 @@ Labels are scoped to a project. Create labels which can be used in issues to cat
 
 ## The System Settings View
 
-<img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/setup.png" alt="Initial Setup" width="900">
+<img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/system-settings.png" alt="Initial Setup" width="800">
 
 The System Settings View is only available for users with Sysadmin role and allows to configure **projects** and **users**.
 
