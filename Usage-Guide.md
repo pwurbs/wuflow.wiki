@@ -13,13 +13,34 @@ Only users having the sysadmin role are allowed to access the system settings vi
 
 wuFlow is built with a clearly arranged layout that combines all relevant information in one view:
 - **Main Menu**: In the left sidebar, you can switch between the different views of the application: New issue, Backlog, Board, Archive, Project Settings and System Settings
-- **Board** (Main view): Displays issues in the usual Kanban style with configurable columns. You can freely drag and drop issues between columns and change the order within one column. Click on an issue card to view and adapt details. The board layout changes when you switch to backlog or archive view (see below).
+- **Board** (Main view): Displays issues in the usual Kanban style with configurable columns. You can freely drag and drop issues between columns and change the order within one column. Click on an issue card to view and adapt details.
 - **Planning Sidebar**: Placed on the right, this simple calendar view allows you to plan issues by dragging them to a specific date. This allows you additionally to plan issues and tasks over the next 10 days, keeping an eye on upcoming deadlines.
 - **User Menu**: In the top right corner, there is the menu of the currently logged in user. Currently, password management and log out is available.
 - **Project Selection**: Select the project for which you want to see issues on the boards and in the planning sidebar.
-- **Filter Bar**: Placed above the board, this bar allows you to filter issues by label, priority, assignee and full text search. The filter influences the shown issue cards and planning entries.
+- **Filter Bar**: Placed above the board, this bar allows you to filter by label, priority, assignee, release, and full text search. The filter influences the shown issue cards and planning entries.
+- **Backlog / Archive View**: Switches the main area to a list-based layout for managing open issues (Backlog) or completed and archived issues (Archive).
+- **Releases View**: Shows all releases for the selected project, grouped into open and closed sections. Accessible to all users for team-wide visibility; creating and managing releases requires Admin or Sysadmin role. On this view, the filter bar shows an owner filter and a full text search over releases.
+- **Project and System Settings**: Accessible via the Main Menu in the left sidebar, provides project-scoped or system wide settings.
 
 <img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/board.png" alt="Kanban Board">
+
+## Projects
+
+Projects group issues into separate workstreams or areas of responsibility. Each issue belongs to exactly one project. A **default project** (id=1) is always present and cannot be deleted.
+
+Use the **project selector** at the top of the interface to switch between projects. The board, backlog, planning sidebar, and releases view always reflect the currently selected project.
+
+Some properties are project-scoped, meaning they only exist within a specific project:
+- **Labels** are defined per project in the Project Settings view.
+- **Releases** are created per project in the Releases view.
+- **Board columns** (status names) are configured per project in the Project Settings view.
+
+When you reassign an existing issue to a different project, these project-scoped fields are automatically reset: 
+- the label and release are cleared
+- the status is set back to **Open**. 
+A notification informs you about this when the change is saved. This ensures the issue does not carry references that are invalid in the new project.
+
+Projects are created and managed by users with Sysadmin role in the System Settings view.
 
 ## Managing Issues
 
@@ -29,12 +50,16 @@ An issue is a discrete unit of work that tracks a specific task, bug, or require
 
 ### Status and Lifecycle of an Issue
 The scheme is borrowed from the way how Jira handles issues, but simplified. The board column names are configurable per project in the Project Settings view.
-- An issue can have one of the following statuses: **OPEN, TODO, the configured board columns (default: PENDING, WORKING), DONE, ARCHIVED**. 
+- An issue can have one of the following statuses: **OPEN, TODO, the max. 4 configured board columns (default: PENDING, WORKING), DONE, ARCHIVED**. 
 - When an issue is created, it gets normally the **status OPEN and is placed in the Backlog**.
 - The Backlog view allows to organize the backlog (see below) and to **move selected issues from the Backlog to the current board** by changing the status from OPEN to TODO. 
-- On the Board, **only issues with status TODO, the configured board columns, and DONE are shown**. Drag the issues from left to right according to the progress of work.
+- On the Board, **only issues with status TODO, the max. 4 configured board columns, and DONE are shown**. Drag the issues from left to right according to the progress of work.
 - There will be a time, when too many issues are piling up in the DONE column. Then it's time to archive them. This is done in the **Archive view** (see below), where you can drag selected issues from the DONE to the ARCHIVE area. Issues can also be archived in the issue details view.
 - When an issue is **archived**, it's still there but **can't be edited anymore**. Users owning the Admin or Sysadmin role can Unarchive issues in special cases.
+- Issue states are assigned to the following categories. These categories are used to show the progress in the releases view:
+  * Not Started: Open, Todo
+  * In Progress: Max. 4 configurable columns (default: Pending, Working)
+  * Done: Done, Archived
 
 ### Creating Issues
 Click the **New Issue** button (plus sign) in the main menu to create a new issue. Each issue contains:
@@ -54,8 +79,10 @@ Click on an issue card to view and adapt details. In addition to title and descr
 - **Deadline**: Here you can assign a deadline for the issue. If set, then the issue is considered in the planning sidebar. See the Planning section below for more details.
 - **Assignee**: At least when the issue arrives on the board, it should get an Assignee. The Assignee user is responsible for the issue. Select one of the configured users. The assignee is shown on the cards with a user badge, built from the first letters of the first and last name. 
 - **Priority**: This sets an urgency level for the issue. We only support two levels: **Normal** and **High**. It's fairly useless to have more levels. Usually, teams are only able to cope with these two levels. Issues with High priority are red colored on the board. 
-- **Label**: If labels have been created in the Project Settings view, you can assign them to the issue here. This leads to a colored label badge on the issues card and can be used too as filter criteria. Use labels to either define issue types (story, bug, question etc.) or to separate different topics or domains. So, use labels until features like Releases or EPICs are available.
+- **Label**: If labels have been created in the Project Settings view, you can assign them to the issue here. This leads to a colored label badge on the issues card and can be used too as filter criteria. Use labels to either define issue types (story, bug, question etc.) or to separate different topics or domains (UI, backend, refactor ...).
 - **Tasks**: Here you can define subtasks for the issue. See the Tasks section below for more details.
+
+See [this article](https://medium.com/@pwurbs/issue-attributes-what-you-actually-need-6068e5b74d4b), why only these issue attributes are provided.
 
 In the bottom right corner there is information when and by whom the issue was created and lastly updated. The user is indicated using the users badge. These fields are automatically filled and can't be edited.
 
@@ -121,10 +148,11 @@ To keep the board clean, only issues ready to work on should be on the board. IN
 
 Use the Backlog view to review your backlog and plan your work. Usually, a "Backlog Grooming" is held in the team to review the backlog, discuss and decide about priority and readiness for the board. 
 On the Backlog view, you can:
-- **Create** new issues by clicking the "New Issue" button.
+- **Create new issues** by clicking the "New Issue" button.
 - **Adapt Priority** by changing the order of the issues.
-- **Move** issues from the backlog to the board by dragging them to the TODO area. This makes them visible in the TODO column of the Board
-- **Filter** issues by label, priority, assignee or text search.
+- **Move issues** from the backlog to the board by dragging them to the TODO area. This makes them visible in the TODO column of the Board.
+- **Filter issues** by label, priority, assignee, releases or text search.
+- **Assign issues to Releases** by dragging them to one of the open release cards.
 
 ## The Archive View
 
@@ -135,6 +163,42 @@ The Archive View is similar to the Backlog View, but the other way round: Issue 
 Archiving a bunch of DONE issues could be done along with a kind of a review process in the team or celebrating the completion of a project or milestone. 
 Archived issues are read-only. Users owning the Admin or Sysadmin role are entitled to **restore** archived issues to the board. This is done by clicking the "Restore" button in the Issue details view.
 
+## The Releases View
+
+<img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/releases.png" alt="Releases" width="1000">
+
+Releases let you group issues into named, time-boxed deliveries and track their progress. The Releases view is accessible from the main menu and shows open releases at the top and closed (published) releases below a divider.
+
+### Release Properties
+Each release has:
+- **Name**: A short identifier for the release (max 20 characters, required).
+- **Description**: An optional plain-text summary (max 200 characters).
+- **Start Date**: Optional planned start of the release cycle.
+- **Release Date**: Optional planned delivery date. Must not be before the start date.
+- **Owner**: An optional user responsible for the release. Shown as a user badge on the release card.
+
+### The Release Card
+Each release is represented as a card in the list showing the release name, optional start and release dates, the owner badge (if set), and key progress information: the number of done vs. total assigned issues and a tri-state progress bar that visualises all three status categories — green for done, blue for issues actively being worked on (any configured stage column), and grey for issues not yet started. Clicking on the card itself opens the release details modal, where the release properties can be viewed and edited (Admin/Sysadmin only) and the full list of assigned issues with their current statuses is shown. The card also provides two action buttons: a **Board** button that navigates directly to the board filtered by that release, and a **Release** button to publish the release (Admin/Sysadmin only).
+
+### Managing Releases
+
+<img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/release-details.png" alt="Release Details" width="300" align="right" style="margin-left: 20px; margin-bottom: 20px;">
+
+Users with Admin or Sysadmin role can:
+- **Create** a release by clicking **+ Create Release** in the Open Releases section.
+- **View and Edit** an open release by clicking on its card. This opens the release details view including an overview of assigned issues and their status.
+- **Delete** a release via the release details view — this unlinks issues from the release but does not delete them.
+- **Publish** a release via the **Release** button in the release list. A confirmation dialog appears showing a summary of the assigned issues and their statuses, an option to archive all Done issues as part of the release, and requires explicit confirmation before proceeding.
+- **Reopen** a closed release via the **Reopen** button in the release details view. Issues archived during publishing are not automatically unarchived.
+
+### Assigning Issues to a Release
+Issues can be assigned to a release in the issue details modal (the **Release** field). When assigned, the issue card on the board shows a release badge with the release name, making it easy to see at a glance which delivery an issue belongs to.
+
+### Filtering Releases
+The filter bar adapts when you switch to the Releases view:
+- **Owner filter**: Filter by your own releases, unassigned releases, or a specific user.
+- **Release search**: A text search field that filters releases by name or description in real time.
+
 ## The Project Settings View
 
 <img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/project-settings.png" alt="Project Settings" width="700">
@@ -142,7 +206,7 @@ Archived issues are read-only. Users owning the Admin or Sysadmin role are entit
 The Project Settings View is available for users with Admin or Sysadmin role. It allows managing **board columns** and **labels** for the currently selected project. Switch between projects using the project selector at the top of the view to manage settings per project.
 
 ### Board Columns
-The board has two fixed columns (Todo and Done) and up to four configurable middle columns (Stage1–Stage4). By default, Stage1 is named "Pending" and Stage2 is named "Working"; Stage3 and Stage4 are empty (hidden).
+Board columns can be configured per project. The board has two fixed columns (Todo and Done) and up to four configurable middle columns (Stage1–Stage4). By default, Stage1 is named "Pending" and Stage2 is named "Working"; Stage3 and Stage4 are empty (hidden).
 
 In the Board Columns section you see six boxes side by side representing the full column layout. The Todo and Done boxes are fixed (greyed out). The four middle boxes each have an editable name field:
 - **Active column**: has a non-empty name — the column is visible on the board and in the issue status dropdown.
@@ -157,12 +221,12 @@ Labels are scoped to a project. Create labels which can be used in issues to cat
 
 ## The System Settings View
 
-<img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/system-settings.png" alt="Initial Setup" width="700">
+<img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/system-settings.png" alt="System Settings" width="700">
 
 The System Settings View is only available for users with Sysadmin role and allows to configure **projects** and **users**.
 
 ### Projects
-Projects group issues into separate workstreams or areas of responsibility. Each issue belongs to exactly one project. A **default project** (id=1) is always present and cannot be deleted.
+Projects can be managed here:
 - **Create** a new project by entering a name (max 15 characters) and an optional description (max 100 characters), then click "Save".
 - **Rename or update** a project by clicking on it, changing the values, and saving. The project name must be unique.
 - **Delete** a project by clicking "Delete". Deletion is only possible if no issues are currently assigned to that project. The default project cannot be deleted.
@@ -189,6 +253,10 @@ It is a conscious decision, that every user can see all issues and tasks to supp
 | Create / delete labels | — | ✓ | ✓ |
 | Configure board columns | — | ✓ | ✓ |
 | Access Project Settings view | — | ✓ | ✓ |
+| List releases | ✓ | ✓ | ✓ |
+| View a single release | ✓ | ✓ | ✓ |
+| Create / edit / delete releases | — | ✓ | ✓ |
+| Publish / reopen a release | — | ✓ | ✓ |
 | Create / edit / deactivate users | — | — | ✓ |
 | Create / update / delete projects | — | — | ✓ |
 | Access System Settings view | — | — | ✓ |

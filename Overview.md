@@ -31,10 +31,11 @@ We developed this tool having the following goals in mind:
 - **Multi-user Support**: Built-in user management with role-based access, allowing safe concurrent editing of issues.
 - **Rich Text Markdown Editor**: Write readable issue descriptions using a built-in Markdown editor with formatting tools and live preview.
 - **Prioritization & Assignment**: Assign issues directly to specific users and flag important work with High Priority  and order the issues per column.
-- **Backlog Management**: Use the backlog view to plan and prioritize your work.
+- **Backlog Management**: Use the backlog view to plan your work by sorting issues and assigning them to releases.
+- **Release Management**: Group issues into named, time-boxed releases, track progress with a visual indicator, assign an owner, and publish releases to close them and archive completed work.
 - **Issue Archiving**: Keep your active board clean by archiving completed issues for later reference.
 - **No dependencies** on external services or libs during runtime. Allows for air-gapped deployments.
-- More features to cover core functions for agile teams are coming, e.g. Release Management.
+- More features to cover core functions for agile teams are coming.
 
 The app is currently only tested to run in the Chrome browser.
 
@@ -42,16 +43,14 @@ The app is currently only tested to run in the Chrome browser.
 We plan to add the following features in the future:
 - Dependencies between Issues
 - Links between issues
-- Releases
-- User assignment to projects
+- Comments and activity in issues
+- Helm Chart
+- Light mode
+- Private Issues
 - Postgres support
 - Horizontal scalability
 - OIDC support
-- Add comments in issues
-- More roles
+- Project-scoped roles
 - File Upload
-- Helm Chart
 - Prometheus metrics
-- Light mode
-- Private Issues
 - ...

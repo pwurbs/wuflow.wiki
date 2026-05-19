@@ -8,6 +8,7 @@
 
 ### Implementation Details
 * [[User Management]]
+* [[Backend Architecture]]
 * [[Input Validation]]
 * [[Client Security]]
 * [[Markdown Security]]

@@ -8,38 +8,50 @@ All API endpoints except `/api/auth/login` require authentication via HTTPOnly c
 
 ## Handler Mapping
 
+Every route is registered with Go 1.22 method+path syntax in `backend/server.go`; the mux returns `405` automatically when the path matches but no handler is registered for the request method. Project-scoped routes flow through the `checkProjectAccess` helper which validates the `{pId}` URL parameter and (eventually) per-project membership.
+
 | Endpoint | Method | Handler | Auth | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `/auth/login` | POST | `HandleLogin` | Public | Authenticate user |
 | `/auth/logout` | POST | `HandleLogout` | Public | Clear auth cookies |
 | `/auth/refresh` | POST | `HandleRefresh` | Refresh Token | Refresh access token |
-| `/auth/me` | GET | `HandleCurrentUser` | Required | Get current user |
-| `/users` | GET | `HandleUsers` | Required | List all users |
-| `/users` | POST | `HandleUsers` | Sysadmin | Create new user |
-| `/users/:id` | GET | `HandleUser` | Required | Get user details |
-| `/users/:id` | PUT | `HandleUser` | Sysadmin | Update user |
-| `/projects/:id/issues/active` | GET | `HandleProject` | Required | Get active issues for a project (Todo, Pending, Working, Done) |
-| `/projects/:id/issues/open` | GET | `HandleProject` | Required | Get open (backlog) issues for a project |
-| `/projects/:id/issues/archived` | GET | `HandleProject` | Required | Get archived issues for a project |
-| `/issues` | POST | `HandleCreateIssue` | Required | Create a new issue |
-| `/issues/:id` | GET | `HandleIssue` | Required | Get issue details |
-| `/issues/:id` | PUT | `HandleIssue` | Required | Update issue (non-archived only) |
-| `/issues/:id` | DELETE | `HandleIssue` | Admin | Delete issue |
-| `/issues/:id/archive` | POST | `HandleIssue` | Admin | Archive an issue |
-| `/issues/:id/unarchive` | POST | `HandleIssue` | Admin | Unarchive an issue (moves to Done) |
-| `/tasks` | POST | `HandleCreateTask` | Required | Create task (IssueID in body) |
-| `/tasks/:id` | PUT | `HandleTask` | Required | Update task |
-| `/tasks/:id` | DELETE | `HandleTask` | Required | Delete task |
-| `/projects/:id/labels` | GET | `HandleProject` | Required | List labels for a project |
-| `/projects/:id/labels` | POST | `HandleProject` | Admin | Create label for a project |
-| `/projects/:id/labels/:lid` | DELETE | `HandleProject` | Admin | Delete label from a project |
-| `/projects` | GET | `HandleProjects` | Required | List all projects |
-| `/projects` | POST | `HandleProjects` | Sysadmin | Create project |
-| `/projects/:id` | PUT | `HandleProject` | Sysadmin | Update project |
-| `/projects/:id` | DELETE | `HandleProject` | Sysadmin | Delete project |
-| `/projects/:id/statusconfig` | GET | `HandleProject` | Required | Get board column configuration for a project |
-| `/projects/:id/statusconfig` | PUT | `HandleProject` | Admin | Update board column configuration for a project |
+| `/auth/me` | GET | `HandleGetCurrentUser` | Required | Get current user |
+| `/auth/me` | PUT | `HandleUpdateSelf` | Required | Update own profile (e.g. password) |
+| `/users` | GET | `handleListUsers` | Required | List all users |
+| `/users` | POST | `handleCreateUser` | Sysadmin | Create new user |
+| `/users/:id` | GET | `handleGetUser` | Required | Get user details |
+| `/users/:id` | PUT | `handleUpdateUser` | Sysadmin | Update user |
+| `/projects/:pId/issues/active` | GET | `handleProjectActiveIssues` | Required | Get active issues for a project (Todo, Pending, Working, Done) |
+| `/projects/:pId/issues/open` | GET | `handleProjectOpenIssues` | Required | Get open (backlog) issues for a project |
+| `/projects/:pId/issues/archived` | GET | `handleProjectArchivedIssues` | Required | Get archived issues for a project |
+| `/projects/:pId/issues` | POST | `handleCreateIssue` | Required | Create a new issue in this project |
+| `/projects/:pId/issues/:id` | GET | `handleGetIssue` | Required | Get issue details |
+| `/projects/:pId/issues/:id` | PUT | `handlePutIssue` | Required | Update issue (non-archived only) |
+| `/projects/:pId/issues/:id` | DELETE | `handleDeleteIssue` | Admin | Delete issue |
+| `/projects/:pId/issues/:id/archive` | POST | `handleArchiveIssue` | Admin | Archive an issue |
+| `/projects/:pId/issues/:id/unarchive` | POST | `handleUnarchiveIssue` | Admin | Unarchive an issue (moves to Done) |
+| `/projects/:pId/issues/:iId/tasks` | POST | `handleCreateTask` | Required | Create task under an issue |
+| `/projects/:pId/issues/:iId/tasks/:id` | PUT | `handlePutTask` | Required | Update task |
+| `/projects/:pId/issues/:iId/tasks/:id` | DELETE | `handleDeleteTask` | Required | Delete task |
+| `/projects/:pId/labels` | GET | `handleListLabels` | Required | List labels for a project |
+| `/projects/:pId/labels` | POST | `handleCreateLabel` | Admin | Create label for a project |
+| `/projects/:pId/labels/:id` | DELETE | `handleDeleteLabel` | Admin | Delete label from a project |
+| `/projects` | GET | `handleListProjects` | Required | List all projects |
+| `/projects` | POST | `handleCreateProject` | Sysadmin | Create project |
+| `/projects/:pId` | PUT | `handleUpdateProject` | Sysadmin | Update project |
+| `/projects/:pId` | DELETE | `handleDeleteProject` | Sysadmin | Delete project |
+| `/projects/:pId/statusconfig` | GET | `handleGetStatusConfig` | Required | Get board column configuration for a project |
+| `/projects/:pId/statusconfig` | PUT | `handleUpdateStatusConfig` | Admin | Update board column configuration for a project |
+| `/projects/:pId/releases` | GET | `handleListReleases` | Required | List releases for a project |
+| `/projects/:pId/releases` | POST | `handleCreateRelease` | Admin | Create a release for a project |
+| `/projects/:pId/releases/:id` | GET | `handleGetRelease` | Required | Get release details |
+| `/projects/:pId/releases/:id` | PUT | `handlePutRelease` | Admin | Update a release |
+| `/projects/:pId/releases/:id` | DELETE | `handleDeleteRelease` | Admin | Delete a release |
+| `/projects/:pId/releases/:id/release` | POST | `handleTriggerRelease` | Admin | Publish (close) a release |
+| `/projects/:pId/releases/:id/reopen` | POST | `handleReopenRelease` | Admin | Reopen a closed release |
 | `/version` | GET | `Anonymous Func` | Public | Get app version |
+
+Resources looked up by `{id}` under `/projects/:pId/` are verified to belong to the named project — a request for an issue/release/task in another project returns `404`. Tasks additionally verify that `{id}` belongs to the `{iId}` named in the URL; cross-issue references return `404`.
 
 **Legend:**
 - **Public**: No authentication required
@@ -83,6 +95,24 @@ Retrieves the authenticated user's details.
 - **Errors**:
   - `401 Unauthorized` - Not authenticated
 
+### Change Own Password
+Allows the authenticated user to change their own password. All existing sessions are revoked on success.
+- **PUT** `/auth/me`
+- **Body**:
+  ```json
+  {
+    "password": "NewSecurePass123!",
+    "current_password": "OldPassword123!"
+  }
+  ```
+- **Notes**:
+  - `current_password` is required when `password` is provided — prevents session-hijacking attacks
+  - On success, all sessions for the user are revoked and the user is logged out
+- **Response**: Updated user object
+- **Errors**:
+  - `400 Bad Request` - Password policy violation or `current_password` missing/incorrect
+  - `401 Unauthorized` - Not authenticated
+
 ### List Users
 Retrieves all users. Accessible to all authenticated users.
 - **GET** `/users`
@@ -107,66 +137,80 @@ Creates a new user (Sysadmin only).
 - **Response**: Created user object
 - **Errors**:
   - `400 Bad Request` - Validation failed (password policy, invalid email, etc.)
-  - `409 Conflict` - Email already exists
   - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not a sysadmin
+  - `409 Conflict` - Email already exists
 
 ### Get User
 Retrieves a specific user by ID. Accessible to all authenticated users.
 - **GET** `/users/:id`
+- **Path parameters**: `id` (user)
 - **Response**: User object
 - **Errors**:
-  - `404 Not Found` - User doesn't exist
   - `401 Unauthorized` - Not authenticated
+  - `404 Not Found` - User doesn't exist
 
 ### Update User
 Updates an existing user (Sysadmin only).
 - **PUT** `/users/:id`
+- **Path parameters**: `id` (user)
 - **Body**:
   ```json
   {
     "email": "updated@example.com",
     "first_name": "Jane",
     "last_name": "Smith",
-    "password": "",
+    "password": "NewSecurePass123!",
+    "admin_password": "YourOwnPassword123!",
     "role": "admin",
     "active": false
   }
   ```
 - **Notes**:
-  - Password is optional; leave empty to keep current password
+  - `password` is optional; leave empty to keep current password
+  - `admin_password` is required when `password` is non-empty **or** when the role is being promoted (`user→admin`, `user→sysadmin`, `admin→sysadmin`) — the requesting sysadmin must confirm their own current password to authorise the change
   - Cannot deactivate or demote the last active sysadmin
 - **Response**: Updated user object
 - **Errors**:
-  - `400 Bad Request` - Validation failed or trying to deactivate last sysadmin
-  - `404 Not Found` - User doesn't exist
-  - `409 Conflict` - Email already in use
+  - `400 Bad Request` - Validation failed, trying to deactivate last sysadmin, or `admin_password` missing/incorrect
   - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not a sysadmin
+  - `404 Not Found` - User doesn't exist
+  - `409 Conflict` - Email already in use
 
 ## Issues
 
 ### Get Active Issues for a Project
 Retrieves issues with status *Todo, Stage1, Stage2, Stage3, Stage4, or Done* for a specific project (board issues). Excludes *Open* and *Archive* statuses. Includes associated tasks.
-- **GET** `/projects/:id/issues/active`
+- **GET** `/projects/:pId/issues/active`
+- **Path parameters**: `pId` (project)
+- **Response**: Array of issue objects (each including their tasks)
 - **Errors**:
+  - `401 Unauthorized` - Not authenticated
   - `404 Not Found` - Project doesn't exist
 
 ### Get Open Issues for a Project
 Retrieves issues with status *Open* (backlog items) for a specific project. Loaded lazily when the Backlog view is first opened. Includes associated tasks.
-- **GET** `/projects/:id/issues/open`
+- **GET** `/projects/:pId/issues/open`
+- **Path parameters**: `pId` (project)
+- **Response**: Array of issue objects (each including their tasks)
 - **Errors**:
+  - `401 Unauthorized` - Not authenticated
   - `404 Not Found` - Project doesn't exist
 
 ### Get Archived Issues for a Project
 Retrieves issues with status *Archive* for a specific project. Loaded lazily when the Archive view is first opened. Includes associated tasks.
-- **GET** `/projects/:id/issues/archived`
+- **GET** `/projects/:pId/issues/archived`
+- **Path parameters**: `pId` (project)
+- **Response**: Array of issue objects (each including their tasks)
 - **Errors**:
+  - `401 Unauthorized` - Not authenticated
   - `404 Not Found` - Project doesn't exist
 
 ### Create Issue
-Creates a new issue.
-- **POST** `/issues`
+Creates a new issue in the named project.
+- **POST** `/projects/:pId/issues`
+- **Path parameters**: `pId` (project)
 - **Body**:
   ```json
   {
@@ -174,91 +218,145 @@ Creates a new issue.
     "description": "Optional Markdown content",
     "status": "Open", // Open, Todo, Stage1, Stage2, Stage3, Stage4, Done, Archive
     "priority": "Normal", // Normal, High
-    "label_id": 1 // Optional
+    "position": 0, // Optional; non-negative integer for column ordering
+    "deadline": "2026-12-31T00:00:00Z", // Optional ISO 8601; year 2000–2100
+    "planned_dates": ["2026-06-01", "2026-06-15"], // Optional; YYYY-MM-DD strings
+    "assignee_id": 3, // Optional; must reference an active user
+    "label": {"id": 1}, // Optional; must belong to the same project
+    "release_id": 2 // Optional; must belong to the same project
   }
   ```
+- **Response**: Created issue object (201 Created)
+- **Errors**:
+  - `400 Bad Request` - Validation failed
+  - `401 Unauthorized` - Not authenticated
+  - `404 Not Found` - Project doesn't exist
 
 ### Get Issue Details
-Retrieves a specific issue by ID.
-- **GET** `/issues/:id`
+Retrieves a specific issue by ID. Returns `404` if the issue belongs to a different project than `:pId`.
+- **GET** `/projects/:pId/issues/:id`
+- **Path parameters**: `pId` (project), `id` (issue)
+- **Response**: Issue object (including associated tasks)
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `404 Not Found` - Issue doesn't exist in this project
 
 ### Update Issue
-Updates an existing issue.
-- **PUT** `/issues/:id`
+Updates an existing issue. Returns `404` if the issue belongs to a different project than `:pId`.
+- **PUT** `/projects/:pId/issues/:id`
+- **Path parameters**: `pId` (project), `id` (issue)
 - **Body**: Partial issue object (e.g., `{"status": "Done"}`)
 - **Notes**:
   - Archived issues are read-only — `PUT` returns `403 Forbidden`
-  - Setting `status` to `Archive` via `PUT` returns `400 Bad Request`; use `POST /issues/:id/archive` instead
+  - Setting `status` to `Archive` via `PUT` returns `400 Bad Request`; use `POST /projects/:pId/issues/:id/archive` instead
   - Supports optimistic locking via `If-Match` / `ETag` headers
+- **Response**: Updated issue object
+- **Errors**:
+  - `400 Bad Request` - Attempt to set status to `Archive` directly
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Issue is archived
+  - `404 Not Found` - Issue doesn't exist in this project
 
 ### Delete Issue
 Deletes an issue and its associated tasks (Admin or Sysadmin).
-- **DELETE** `/issues/:id`
+- **DELETE** `/projects/:pId/issues/:id`
+- **Path parameters**: `pId` (project), `id` (issue)
+- **Response**: `204 No Content`
 - **Errors**:
+  - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin, or issue is archived
+  - `404 Not Found` - Issue doesn't exist in this project
 
 ### Archive Issue
 Moves an issue to the Archive status (Admin or Sysadmin).
-- **POST** `/issues/:id/archive`
-- **Body**: None
+- **POST** `/projects/:pId/issues/:id/archive`
+- **Path parameters**: `pId` (project), `id` (issue)
 - **Response**: Updated issue object
 - **Errors**:
   - `400 Bad Request` - Issue is already archived
+  - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin
-  - `404 Not Found` - Issue doesn't exist
+  - `404 Not Found` - Issue doesn't exist in this project
 
 ### Unarchive Issue
 Moves an archived issue back to Done status (Admin or Sysadmin).
-- **POST** `/issues/:id/unarchive`
-- **Body**: None
+- **POST** `/projects/:pId/issues/:id/unarchive`
+- **Path parameters**: `pId` (project), `id` (issue)
 - **Response**: Updated issue object
 - **Errors**:
   - `400 Bad Request` - Issue is not archived
+  - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin
-  - `404 Not Found` - Issue doesn't exist
+  - `404 Not Found` - Issue doesn't exist in this project
 
 ## Tasks
 
+Tasks are nested under their parent issue.
+
 ### Create Task
 Adds a task to a specific issue.
-- **POST** `/tasks`
+- **POST** `/projects/:pId/issues/:iId/tasks`
+- **Path parameters**: `pId` (project), `iId` (parent issue)
 - **Body**:
   ```json
   {
-    "issue_id": 1,
     "title": "Task Title",
-    "description": "Optional Markdown content"
+    "deadline": "2026-12-31T00:00:00Z", // Optional ISO 8601; year 2000–2100
+    "position": 0 // Optional; non-negative integer for ordering within the issue
   }
   ```
+- **Response**: Created task object (201 Created)
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Parent issue is archived
+  - `404 Not Found` - Project or issue doesn't exist (or issue isn't in this project)
 
 ### Update Task
 Updates a task (e.g., toggle done status, change title).
-- **PUT** `/tasks/:id`
+- **PUT** `/projects/:pId/issues/:iId/tasks/:id`
+- **Path parameters**: `pId` (project), `iId` (parent issue), `id` (task)
 - **Body**:
   ```json
   {
     "title": "Updated Title",
-    "done": true
+    "done": true,
+    "deadline": "2026-12-31T00:00:00Z", // Optional ISO 8601; year 2000–2100
+    "position": 0 // Optional; non-negative integer for ordering within the issue
   }
   ```
+- **Response**: Updated task object
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Parent issue is archived
+  - `404 Not Found` - Task doesn't exist under this `iId`, or issue isn't in this project
 
 ### Delete Task
 Deletes a task.
-- **DELETE** `/tasks/:id`
+- **DELETE** `/projects/:pId/issues/:iId/tasks/:id`
+- **Path parameters**: `pId` (project), `iId` (parent issue), `id` (task)
+- **Response**: `204 No Content`
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Parent issue is archived
+  - `404 Not Found` - Task doesn't exist under this `iId`, or issue isn't in this project
 
 ## Labels
 
-Labels are scoped to a project. All label endpoints are nested under `/projects/:id/`.
+Labels are scoped to a project. All label endpoints are nested under `/projects/:pId/`.
 
 ### List Labels for a Project
 Retrieves all labels belonging to a specific project. Accessible to all authenticated users.
-- **GET** `/projects/:id/labels`
+- **GET** `/projects/:pId/labels`
+- **Path parameters**: `pId` (project)
+- **Response**: Array of label objects
 - **Errors**:
+  - `401 Unauthorized` - Not authenticated
   - `404 Not Found` - Project doesn't exist
 
 ### Create Label for a Project
 Creates a new label within a project (Admin or Sysadmin).
-- **POST** `/projects/:id/labels`
+- **POST** `/projects/:pId/labels`
+- **Path parameters**: `pId` (project)
 - **Body**:
   ```json
   {
@@ -272,13 +370,17 @@ Creates a new label within a project (Admin or Sysadmin).
 - **Response**: Created label object (201 Created)
 - **Errors**:
   - `400 Bad Request` - Validation failed
+  - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin
   - `404 Not Found` - Project doesn't exist
 
 ### Delete Label from a Project
 Deletes a label from a project (Admin or Sysadmin).
-- **DELETE** `/projects/:id/labels/:lid`
+- **DELETE** `/projects/:pId/labels/:id`
+- **Path parameters**: `pId` (project), `id` (label)
+- **Response**: `204 No Content`
 - **Errors**:
+  - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin
   - `404 Not Found` - Project or label doesn't exist
 
@@ -288,6 +390,8 @@ Deletes a label from a project (Admin or Sysadmin).
 Retrieves all projects. Accessible to all authenticated users.
 - **GET** `/projects`
 - **Response**: Array of project objects
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
 
 ### Create Project
 Creates a new project (Sysadmin only).
@@ -311,7 +415,8 @@ Creates a new project (Sysadmin only).
 
 ### Update Project
 Updates an existing project (Sysadmin only).
-- **PUT** `/projects/:id`
+- **PUT** `/projects/:pId`
+- **Path parameters**: `pId` (project)
 - **Body**:
   ```json
   {
@@ -329,7 +434,8 @@ Updates an existing project (Sysadmin only).
 
 ### Delete Project
 Deletes a project (Sysadmin only).
-- **DELETE** `/projects/:id`
+- **DELETE** `/projects/:pId`
+- **Path parameters**: `pId` (project)
 - **Response**: `200 OK` with confirmation message
 - **Errors**:
   - `400 Bad Request` - Cannot delete the default project (id=1) or project still has assigned issues
@@ -343,7 +449,8 @@ Board column names are stored per project in a `StatusConfig` object. The four m
 
 ### Get Status Config
 Retrieves the board column configuration for a project. Accessible to all authenticated users.
-- **GET** `/projects/:id/statusconfig`
+- **GET** `/projects/:pId/statusconfig`
+- **Path parameters**: `pId` (project)
 - **Response**:
   ```json
   {
@@ -355,11 +462,13 @@ Retrieves the board column configuration for a project. Accessible to all authen
   }
   ```
 - **Errors**:
+  - `401 Unauthorized` - Not authenticated
   - `404 Not Found` - Project doesn't exist
 
 ### Update Status Config
 Updates the board column configuration for a project (Admin or Sysadmin).
-- **PUT** `/projects/:id/statusconfig`
+- **PUT** `/projects/:pId/statusconfig`
+- **Path parameters**: `pId` (project)
 - **Body**:
   ```json
   {
@@ -375,11 +484,114 @@ Updates the board column configuration for a project (Admin or Sysadmin).
 - **Response**: Updated `StatusConfig` object
 - **Errors**:
   - `400 Bad Request` - Validation failed (invalid characters or name too long)
+  - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin
   - `404 Not Found` - Project doesn't exist
+
+## Releases
+
+Releases group issues into a named, time-boxed delivery. Each release belongs to exactly one project and has a lifecycle: *open* → *closed* (published). Releases are scoped to a project; list and get endpoints are accessible to all authenticated users; create, update, delete, and trigger actions require Admin or Sysadmin role.
+
+### List Releases for a Project
+Retrieves all releases for a project, ordered by creation date.
+- **GET** `/projects/:pId/releases`
+- **Path parameters**: `pId` (project)
+- **Response**: Array of release objects (including embedded `owner` user if set)
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `404 Not Found` - Project doesn't exist
+
+### Create Release
+Creates a new release within a project (Admin or Sysadmin).
+- **POST** `/projects/:pId/releases`
+- **Path parameters**: `pId` (project)
+- **Body**:
+  ```json
+  {
+    "name": "v1.0",
+    "description": "First stable release",
+    "start_date": "2026-01-01T00:00:00Z",
+    "release_date": "2026-03-31T00:00:00Z",
+    "owner_id": 2
+  }
+  ```
+- **Notes**:
+  - `name` is required, max 20 characters
+  - `description` is optional, max 200 characters, plain text (no HTML)
+  - `start_date` and `release_date` are optional ISO 8601 timestamps; year must be between 2000 and 2100
+  - `release_date` must not be before `start_date` if both are provided
+  - `owner_id` is optional; references a user
+- **Response**: Created release object (201 Created)
+- **Errors**:
+  - `400 Bad Request` - Validation failed
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Not an admin or sysadmin
+  - `404 Not Found` - Project doesn't exist
+  - `409 Conflict` - Release name already exists in this project
+
+### Get Release
+Retrieves a specific release by ID. Returns `404` if the release belongs to a different project than `:pId`.
+- **GET** `/projects/:pId/releases/:id`
+- **Path parameters**: `pId` (project), `id` (release)
+- **Response**: Release object (including embedded `owner` user if set)
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `404 Not Found` - Release doesn't exist in this project
+
+### Update Release
+Updates an existing open release (Admin or Sysadmin). Closed releases are read-only.
+- **PUT** `/projects/:pId/releases/:id`
+- **Path parameters**: `pId` (project), `id` (release)
+- **Body**: Same fields as Create Release
+- **Response**: Updated release object
+- **Errors**:
+  - `400 Bad Request` - Validation failed
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Not an admin or sysadmin, or release is closed
+  - `404 Not Found` - Release doesn't exist in this project
+  - `409 Conflict` - Release name already exists in this project
+
+### Delete Release
+Deletes a release (Admin or Sysadmin). Issues previously assigned to the release are unlinked but not deleted.
+- **DELETE** `/projects/:pId/releases/:id`
+- **Path parameters**: `pId` (project), `id` (release)
+- **Response**: `204 No Content`
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Not an admin or sysadmin
+  - `404 Not Found` - Release doesn't exist in this project
+
+### Publish (Close) Release
+Closes an open release and optionally archives all assigned Done issues (Admin or Sysadmin).
+- **POST** `/projects/:pId/releases/:id/release`
+- **Path parameters**: `pId` (project), `id` (release)
+- **Body**:
+  ```json
+  {
+    "archive_done": true // Optional; if true, Done issues assigned to this release are archived
+  }
+  ```
+- **Response**: Updated release object
+- **Errors**:
+  - `400 Bad Request` - Release is already closed
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Not an admin or sysadmin
+  - `404 Not Found` - Release doesn't exist in this project
+
+### Reopen Release
+Reopens a closed release (Admin or Sysadmin). Issues that were archived when the release was closed are **not** automatically unarchived.
+- **POST** `/projects/:pId/releases/:id/reopen`
+- **Path parameters**: `pId` (project), `id` (release)
+- **Response**: Updated release object
+- **Errors**:
+  - `400 Bad Request` - Release is not closed
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Not an admin or sysadmin
+  - `404 Not Found` - Release doesn't exist in this project
 
 ## System
 
 ### Get Version
 Retrieves the current application version.
 - **GET** `/version`
+- **Response**: Version string
