@@ -31,10 +31,15 @@ Every route is registered with Go 1.22 method+path syntax in `backend/server.go`
 | `/projects/:pId/issues/:id` | DELETE | `handleDeleteIssue` | Admin | Delete issue |
 | `/projects/:pId/issues/:id/archive` | POST | `handleArchiveIssue` | Admin | Archive an issue |
 | `/projects/:pId/issues/:id/unarchive` | POST | `handleUnarchiveIssue` | Admin | Unarchive an issue (moves to Done) |
-| `/projects/:pId/issues/:id/move` | POST | `handleMoveIssue` | Admin | Move issue to another project (resets label, release, status) |
+| `/projects/:pId/issues/:id/move` | POST | `handleMoveIssue` | Admin | Move issue to another project (non-archived only; resets label, release, status) |
 | `/projects/:pId/issues/:iId/tasks` | POST | `handleCreateTask` | Required | Create task under an issue |
 | `/projects/:pId/issues/:iId/tasks/:id` | PUT | `handlePutTask` | Required | Update task |
 | `/projects/:pId/issues/:iId/tasks/:id` | DELETE | `handleDeleteTask` | Required | Delete task |
+| `/projects/:pId/issues/:iId/history` | GET | `handleListHistory` | Required | List an issue's audit trail (oldest first) |
+| `/projects/:pId/issues/:iId/comments` | GET | `handleListComments` | Required | List an issue's comments (oldest first) |
+| `/projects/:pId/issues/:iId/comments` | POST | `handleCreateComment` | Required | Add a comment to a non-archived issue |
+| `/projects/:pId/issues/:iId/comments/:id` | PUT | `handlePutComment` | Required | Edit a comment on a non-archived issue (own only, unless Admin/Sysadmin) |
+| `/projects/:pId/issues/:iId/comments/:id` | DELETE | `handleDeleteComment` | Required | Delete a comment from a non-archived issue (own only, unless Admin/Sysadmin) |
 | `/projects/:pId/labels` | GET | `handleListLabels` | Required | List labels for a project |
 | `/projects/:pId/labels` | POST | `handleCreateLabel` | Admin | Create label for a project |
 | `/projects/:pId/labels/:id` | DELETE | `handleDeleteLabel` | Admin | Delete label from a project |
@@ -264,8 +269,15 @@ Updates an existing issue. Returns `404` if the issue belongs to a different pro
 Deletes an issue and its associated tasks (Admin or Sysadmin).
 - **DELETE** `/projects/:pId/issues/:id`
 - **Path parameters**: `pId` (project), `id` (issue)
+- **Body**:
+  ```json
+  { "admin_password": "YourOwnPassword123!" }
+  ```
+- **Notes**:
+  - `admin_password` is always required — the requesting admin must confirm their own current password to authorise the deletion
 - **Response**: `204 No Content`
 - **Errors**:
+  - `400 Bad Request` - `admin_password` missing/incorrect
   - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin, or issue is archived
   - `404 Not Found` - Issue doesn't exist in this project
@@ -293,18 +305,20 @@ Moves an archived issue back to Done status (Admin or Sysadmin).
   - `404 Not Found` - Issue doesn't exist in this project
 
 ### Move Issue
-Moves an issue to a different project (Admin or Sysadmin). Resets label, release, and status to Open.
+Moves a non-archived issue to a different project (Admin or Sysadmin). Resets label, release, and status to Open.
 - **POST** `/projects/:pId/issues/:id/move`
 - **Path parameters**: `pId` (current project), `id` (issue)
 - **Request body**:
   ```json
-  { "new_project_id": 2 }
+  { "new_project_id": 2, "admin_password": "YourOwnPassword123!" }
   ```
+- **Notes**:
+  - `admin_password` is always required — the requesting admin must confirm their own current password to authorise the move
 - **Response**: Updated issue object (with `project_id` set to `new_project_id`, `label` and `release_id` null, `status` Open)
 - **Errors**:
-  - `400 Bad Request` - `new_project_id` is missing, not a positive integer, equals the current project, or the target project does not exist
+  - `400 Bad Request` - `new_project_id` is missing, not a positive integer, equals the current project, or the target project does not exist; or `admin_password` missing/incorrect
   - `401 Unauthorized` - Not authenticated
-  - `403 Forbidden` - Not an admin or sysadmin
+  - `403 Forbidden` - Not an admin or sysadmin, or issue is archived
   - `404 Not Found` - Issue doesn't exist in this project
 
 ## Tasks
@@ -358,6 +372,79 @@ Deletes a task.
   - `403 Forbidden` - Parent issue is archived
   - `404 Not Found` - Task doesn't exist under this `iId`, or issue isn't in this project
 
+## History & Comments
+
+Both are nested under their parent issue, in the same style as Tasks above. History is an immutable, system-generated audit trail (no create/update/delete endpoints — entries are recorded automatically on issue create/edit/archive/unarchive/move and on task changes). Comments are user-authored markdown notes.
+
+### List History
+Retrieves an issue's audit trail, oldest first.
+- **GET** `/projects/:pId/issues/:iId/history`
+- **Path parameters**: `pId` (project), `iId` (issue)
+- **Response**: Array of history entry objects, e.g.:
+  ```json
+  {
+    "id": 1,
+    "issue_id": 5,
+    "user_id": 2,
+    "user": { "id": 2, "email": "...", "first_name": "...", "last_name": "..." },
+    "event": "updated",
+    "data": { "field": "status", "from": "Stage1", "to": "Done" },
+    "created_at": "2026-01-01T09:00:00Z"
+  }
+  ```
+- **Events**: `created`, `updated` (one entry per changed field; `title`/`description` carry no `from`/`to`, other fields do), `archived`, `unarchived`, `moved` (`data.field` is `"project"`, `data.from`/`data.to` are the old/new project names), `task` (`data.field` is one of `task_added`/`task_completed`/`task_reopened`/`task_renamed`/`task_deleted`; `data.detail` is a human-readable summary)
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `404 Not Found` - Project or issue doesn't exist (or issue isn't in this project)
+
+### List Comments
+Retrieves an issue's comments, oldest first.
+- **GET** `/projects/:pId/issues/:iId/comments`
+- **Path parameters**: `pId` (project), `iId` (issue)
+- **Response**: Array of comment objects
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `404 Not Found` - Project or issue doesn't exist (or issue isn't in this project)
+
+### Create Comment
+Adds a comment to a non-archived issue.
+- **POST** `/projects/:pId/issues/:iId/comments`
+- **Path parameters**: `pId` (project), `iId` (issue)
+- **Body**:
+  ```json
+  {
+    "body": "Looks good **overall** — see the checklist below" // Markdown; max 1000 characters
+  }
+  ```
+- **Response**: Created comment object (201 Created)
+- **Errors**:
+  - `400 Bad Request` - Body is empty or exceeds 1000 characters
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Issue is archived
+  - `404 Not Found` - Project or issue doesn't exist (or issue isn't in this project)
+
+### Update Comment
+Edits a comment's body on a non-archived issue.
+- **PUT** `/projects/:pId/issues/:iId/comments/:id`
+- **Path parameters**: `pId` (project), `iId` (issue), `id` (comment)
+- **Body**: same shape as Create Comment
+- **Response**: Updated comment object
+- **Errors**:
+  - `400 Bad Request` - Body is empty or exceeds 1000 characters
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Issue is archived
+  - `404 Not Found` - Comment doesn't exist under this `iId`, or belongs to another user (Admin/Sysadmin may edit any comment; a regular user gets `404` rather than `403` for a comment they don't own — indistinguishable from "not found")
+
+### Delete Comment
+Deletes a comment from a non-archived issue.
+- **DELETE** `/projects/:pId/issues/:iId/comments/:id`
+- **Path parameters**: `pId` (project), `iId` (issue), `id` (comment)
+- **Response**: `204 No Content`
+- **Errors**:
+  - `401 Unauthorized` - Not authenticated
+  - `403 Forbidden` - Issue is archived
+  - `404 Not Found` - Comment doesn't exist under this `iId`, or belongs to another user (Admin/Sysadmin may delete any comment)
+
 ## Labels
 
 Labels are scoped to a project. All label endpoints are nested under `/projects/:pId/`.
@@ -396,8 +483,15 @@ Creates a new label within a project (Admin or Sysadmin).
 Deletes a label from a project (Admin or Sysadmin).
 - **DELETE** `/projects/:pId/labels/:id`
 - **Path parameters**: `pId` (project), `id` (label)
+- **Body**:
+  ```json
+  { "admin_password": "YourOwnPassword123!" }
+  ```
+- **Notes**:
+  - `admin_password` is always required — the requesting admin must confirm their own current password to authorise the deletion
 - **Response**: `204 No Content`
 - **Errors**:
+  - `400 Bad Request` - `admin_password` missing/incorrect
   - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin
   - `404 Not Found` - Project or label doesn't exist
@@ -581,8 +675,15 @@ Updates an existing open release (Admin or Sysadmin). Closed releases are read-o
 Deletes a release (Admin or Sysadmin). Issues previously assigned to the release are unlinked but not deleted.
 - **DELETE** `/projects/:pId/releases/:id`
 - **Path parameters**: `pId` (project), `id` (release)
+- **Body**:
+  ```json
+  { "admin_password": "YourOwnPassword123!" }
+  ```
+- **Notes**:
+  - `admin_password` is always required — the requesting admin must confirm their own current password to authorise the deletion
 - **Response**: `204 No Content`
 - **Errors**:
+  - `400 Bad Request` - `admin_password` missing/incorrect
   - `401 Unauthorized` - Not authenticated
   - `403 Forbidden` - Not an admin or sysadmin
   - `404 Not Found` - Release doesn't exist in this project

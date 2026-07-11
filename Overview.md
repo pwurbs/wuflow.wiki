@@ -26,6 +26,7 @@ We developed this tool having the following goals in mind:
 - **Projects**: Projects allow you to separate the visibility of issues for different teams, projects or topics. Each issue belongs to exactly one project.
 - **Configurable Board Columns**: Adapt the board per project according to your workflow.
 - **Subtasks & Deadlines**: Break down larger issues into smaller, actionable tasks with individual deadlines.
+- **Activity & Comments**: Discuss an issue with Markdown comments and track a full, automatic history of every status, field, and task change.
 - **Custom Labels**: Categorize and color-code issues with an easy-to-use label management system per project.
 - **Advanced Filtering & Search**: Quickly find issues by filtering based on labels, priority, assignees, or text search.
 - **Multi-user Support**: Built-in user management with role-based access, allowing safe concurrent editing of issues.
@@ -43,8 +44,6 @@ The app is currently only tested to run in the Chrome browser.
 We plan to add the following features in the future:
 - Dependencies between Issues
 - Links between issues
-- Comments and activity in issues
-- Helm Chart
 - Light mode
 - Private Issues
 - Postgres support
