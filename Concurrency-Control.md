@@ -55,10 +55,13 @@ sequenceDiagram
     -   **Newer on server, user not editing**: the modal re-renders with the server copy and stores its `ETag`.
     -   **Newer on server, user already editing**: the input is kept and a never-matching `ETag` is stored, so the first save returns `409` and shows the conflict dialog.
 -   **Saving**: The `saveIssueWithConflictCheck` helper sends the `If-Match` header. It first waits for a pending revalidation (`etagForSave`), so a save never goes out without an `ETag`. If the revalidation replaced the issue while the save was waiting, the save's data is outdated and is sent with the never-matching `ETag` as well. If a 409 error occurs, it displays a conflict resolution dialog to the user, allowing them to reload the data.
+-   **Consecutive saves**: field edits in the modal (title, description, sidebar fields, planned dates) are saved one after another via `saveIssueChanges`. Each save is built from the issue as the previous save left it and sent with that save's new `ETag`. Sent in parallel, as could happen when the user changes two fields quickly on a slow connection, the second save would carry the `ETag` the first one just replaced and fail with a false conflict. Closing the modal with Done waits for queued saves.
 
 ## Drag-and-Drop Operations
 
 Drag-and-drop operations (board columns, backlog reordering, planning panel) use **last-write-wins** conflict resolution and do **not** use ETag-based optimistic locking.
+
+A reorder is saved as one positions request (`PUT /projects/:pId/issues/positions`, and `…/tasks/positions` for tasks). It changes only `position`, in one transaction, so it can never overwrite another user's edits to title, assignee or other fields of the shifted issues, and it does not change their `updated_at`/`ETag`. Only a card dragged to another column or list (a status change) is saved with a regular issue `PUT`.
 
 ### Rationale
 
@@ -72,7 +75,8 @@ This approach is acceptable because:
 ### Asymmetric Protection
 
 **Important:** Modal edits ARE protected from drag operations:
-- If User A opens modal (gets ETag) and User B drags the same issue (updates `updated_at`), then User A saves → **409 Conflict** detected
+- If User A opens modal (gets ETag) and User B drags the same issue to another column (status change, updates `updated_at`), then User A saves → **409 Conflict** detected
+- A pure reorder by User B does not change the `ETag`, so it never causes a 409 for User A
 - User A sees conflict dialog and can reload
 
 This asymmetry is intentional - modal edits represent "careful, intentional changes" and warrant conflict protection, while drags represent "quick reorganization" where last-write-wins is acceptable.

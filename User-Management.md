@@ -207,7 +207,7 @@ When the session ends while the app is open (24 h idle timeout, session revocati
 - **Check on return**: When the tab becomes visible or the window gets focus, and on the first interaction after 10 minutes of inactivity, the app checks the session (at most once per minute). An expired session therefore shows the dialog before the user starts typing. There is no background keep-alive, so the 24 h idle timeout stays effective.
 - **Login in another tab**: An open dialog closes by itself once the session is valid again.
 - **Page loads**: An expired session at page load still redirects to the login page.
-- **Network errors are not logouts**: If the server cannot be reached (offline, timeout after 20 s, gateway error 502/503/504), the change is not saved and the app shows an error and a connection banner instead of logging out. Text being edited stays in its field; moved cards and changed fields return to their saved state. Read requests are retried once; changes are never resent automatically.
+- **Network errors are not logouts**: If the server cannot be reached (offline, timeout after 20 s, gateway error 502/503/504), the change is not saved and the app shows an error and a connection banner instead of logging out. Text being edited stays in its field; moved or reordered cards and tasks and changed fields return to their saved state. Read requests are retried once; changes are never resent automatically.
 
 ### Custom Secret Key
 
@@ -229,12 +229,18 @@ The key should be a long, random string (32+ characters recommended).
 
 - Sysadmins can create, edit, activate, and deactivate users via the System Settings view.
 - **Inactive users** cannot log in.
-- **Sensitive action confirmation**: To prevent a stolen session from being weaponised, certain sysadmin actions require the requesting sysadmin to confirm their **own current password** (`admin_password`):
-  - Changing another user's password
-  - Promoting a user's role (`user→admin`, `user→sysadmin`, `admin→sysadmin`)
-- **Session Revocation**: The following actions trigger immediate revocation of **all** user sessions (Family Revocation):
-  - Deactivating a user
-  - Changing a user's password (self-service or admin-initiated)
-  - **Changing a user's role** (any direction)
-  - Detecting **Token Reuse** (suspected theft)
+- **Sensitive action confirmation**: To prevent a stolen session from being weaponised, certain sysadmin actions require the requesting sysadmin to confirm their **own current password** (`admin_password`).
+- **Session Revocation**: Certain actions trigger immediate revocation of **all** sessions of the affected user (Family Revocation).
+
+| Action | Admin password required | Sessions revoked |
+| :--- | :---: | :---: |
+| Changing a user's password (admin-initiated) | ✓ | ✓ |
+| Changing own password (self-service, requires own current password instead) | – | ✓ |
+| Promoting a user's role (`user→admin`, `user→sysadmin`, `admin→sysadmin`) | ✓ | ✓ |
+| Demoting a user's role | – | ✓ |
+| Deactivating a user | ✓ | ✓ |
+| Reactivating a user | ✓ | – |
+| Changing a user's email (the login identifier) | ✓ | ✓ |
+| Detecting **Token Reuse** (suspected theft) | – | ✓ |
+
 - **Note**: Existing Access Tokens remain valid until they expire (max 15 minutes). When the client attempts to refresh the token, the request will fail (401) and the re-login dialog opens. For a deactivated user the login there fails, so they can only leave via "Log Out".

@@ -9,11 +9,11 @@
 ### Implementation Details
 * [[User Management]]
 * [[Backend Architecture]]
+* [[Frontend]]
 * [[Input Validation]]
 * [[Client Security]]
 * [[Markdown Security]]
 * [[Concurrency Control]]
-* [[Lazy Loading]]
 
 ### API
 * [[API]]
