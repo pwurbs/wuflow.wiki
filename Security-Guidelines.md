@@ -58,7 +58,8 @@ The security rules wuFlow's code follows and the risks the project has deliberat
 ### Authentication and abuse protection
 
 - No default credentials: the first start requires an initial admin password. Passwords have at
-  least 12 characters, must not be the email and must not contain a blocklisted word.
+  least 12 characters and at most 72 bytes (bcrypt's input limit), must not be the email and must
+  not contain a blocklisted word.
   → [User Management](User-Management)
 - Every API request is limited: 32 KB body, no query parameters, 5 s timeout; the server closes
   connections after 15 s read/write time.
