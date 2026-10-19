@@ -13,6 +13,7 @@
 * [[Input Validation]]
 * [[Client Security]]
 * [[Markdown Security]]
+* [[Security Guidelines]]
 * [[Concurrency Control]]
 
 ### API
