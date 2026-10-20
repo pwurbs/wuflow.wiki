@@ -55,7 +55,7 @@ How wuFlow selects the client IP:
 - It reads the header from the right and skips trusted proxies. The first IP that isn't a trusted proxy is the client. Entries left of it are ignored, because the client can write them itself. If every entry is a trusted proxy, the leftmost one is used. Several lines of the header count as one list.
 - If it reaches an entry that isn't an IP address, it uses the IP of the connection and logs a warning.
 
-So the proxy may append to an `X-Forwarded-For` header the client sent; that's the usual behaviour of Nginx and Cloudflare. Hosts in a private network count as trusted proxies under the default, so a client in your LAN that reaches wuFlow's port directly can set its own client IP. Therefore keep wuFlow's port reachable only for the proxy (bind it to `localhost` or a private interface, or use a firewall rule), or narrow `WF_TRUSTED_PROXIES` to the proxy's address.
+So the proxy may append to an `X-Forwarded-For` header the client sent; that's the usual behaviour of Nginx and Cloudflare. Hosts in a private network count as trusted proxies under the default, so a client in your LAN can set its own client IP: directly at wuFlow's port, and through a proxy that appends to the header. Keeping wuFlow's port reachable only for the proxy (bind it to `localhost` or a private interface, or use a firewall rule) closes only the direct path. To rule out both, narrow `WF_TRUSTED_PROXIES` to the proxy's address.
 
 Settings per setup:
 
