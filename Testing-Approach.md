@@ -8,7 +8,9 @@
 | **Unit (Frontend)** | JS State logic, Utilities | `vitest` | Yes |
 | **End-to-End** | Essential User Journeys | `playwright` | No |
 | **Go Fuzzing** | Edge Cases, Input Validation | `go test -fuzz` | No |
+| **Race Detection (Go)** | Data races in backend tests | `go test -race` | No |
 | **SAST (Go)** | Static security analysis | `gosec` | Yes |
+| **Linting (Go)** | Static analysis, correctness, style | `golangci-lint` | No |
 | **Vulnerability Scan** | Security vulnerabilities | `wapiti` | No |
 | **Image Scanning** | Container security | `trivy` | No |
 
@@ -23,7 +25,11 @@ All business logic, database interactions (via interfaces), and API handlers mus
 ## Fuzz Testing (Go)
 We use Go's native fuzzing (`go test -fuzz`) to discover edge-case panics and security bypasses in our validation logic.
 * **Focus:** NUL byte stripping, HTML tag removal from plain-text fields (Title), and password normalization across complex character sets.
-* **Markdown:** Note that the Markdown **description** field is *not* sanitized by the backend (only length-checked). Sanitization is a frontend responsibility. See [[Markdown Security]].
+* **Markdown:** Note that the Markdown **description** field is *not* sanitized by the backend (only length-checked). Sanitization is a frontend responsibility. See [Markdown Security](Markdown-Security).
+
+## Race Detection (Go)
+The backend test suite is also run under Go's race detector (`go test -race`) to catch unsynchronized access to shared state (e.g. the rate limiters in `backend/ratelimit.go`) that plain unit tests would not reveal.
+* **When:** Together with fuzzing via the "Go Race & Fuzz" task ([`scripts/go_race_fuzz.sh`](https://github.com/pwurbs/wuflow/blob/main/scripts/go_race_fuzz.sh)). It is not part of the regular "Go Test" task because it takes minutes instead of seconds.
 
 
 ## Frontend Unit Testing (Plain JS)
@@ -33,7 +39,7 @@ Any JavaScript file containing "decisions" (if/else, state transitions, data map
 * **Requirement:** Decouple state logic from the DOM.
 * **Tool:** Vitest (preferred for speed).
 * **Why:** Testing state transitions in a unit test is ~100x faster than in a browser.
-All Unit tests are located in the [static/js](static/js/README.md) directory.
+All Unit tests are located in the [static/js](https://github.com/pwurbs/wuflow/blob/main/static/js/README.md) directory.
 
 
 ## End-to-End (E2E) Tests
@@ -41,7 +47,7 @@ We use **Playwright** to ensure that the essential user related functions are wo
 * **Focus:** Authentication flows, multi-step forms, and "critical path" UI rendering.
 * **Policy:** We do not track code coverage for Playwright in SonarQube. E2E tests prove *functionality*, while Unit tests prove *logic correctness*. High E2E coverage often provides a false sense of security regarding edge cases.
 This E2E test acts also as a kind of smoke or regression test.
-All E2E tests are located in the [playwright](playwright/README.md) directory.
+All E2E tests are located in the [playwright](https://github.com/pwurbs/wuflow/blob/main/playwright/README.md) directory.
 
 
 ## Quality Gate & SonarQube

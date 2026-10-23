@@ -1,9 +1,8 @@
 ### Main
-* [[Why]]
-* [[Overview]]
 * [[Usage Guide]]
-* [[Configuration]]
 * [[Deployment]]
+* [[Configuration]]
+* [[Helm Chart|Helm-Chart]]
 * [[Home-Assistant-Addon]]
 
 ### Implementation Details
