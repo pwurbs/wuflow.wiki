@@ -27,7 +27,7 @@ WF_REMOTE_IP_HEADER=X-Forwarded-For
 
 The initial admin password must meet the [password policy](User-Management#password-policy), otherwise the app doesn't start.
 
-The database is stored in the volume at `/data/wuflow.db`. After the first start, remove `WF_INITIAL_ADMIN_PASSWORD` from the env file. It is only used to create the first admin. All configuration options are listed in [Configuration](Configuration).
+The embedded SQLite database is stored in the volume at `/data/wuflow.db`. After the first start, remove `WF_INITIAL_ADMIN_PASSWORD` from the env file. It is only used to create the first admin. All configuration options are listed in [Configuration](Configuration).
 
 ### Kubernetes (Helm)
 *For production use.*
