@@ -12,7 +12,7 @@ The security rules wuFlow's code follows and the risks the project has deliberat
   queries filter by both `id` and `project_id` (wrong project → `404`).
   → [Backend Architecture](Backend-Architecture), [User Management](User-Management)
 - Validation limits are defined in `backend/validation.go` and mirrored in
-  `static/js/validation-config.js`. → [Input Validation](Input-Validation)
+  `static/js/validation-config.ts`. → [Input Validation](Input-Validation)
 - All SQL lives in `backend/db.go` and takes values only as `?` parameters; queries are never
   assembled from input.
 
