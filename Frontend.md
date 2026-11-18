@@ -27,7 +27,7 @@ Each file in `static/js/` is an ES module. Paths relative to `static/js/`:
 - **`api.ts`**: Backend API interaction, with the types of the request bodies
 - **`session.ts`**: Re-login dialog, session check on return to the tab, connection banner
 - **`filters.ts`**: Pure functions for filtering and sorting issues (extracted for testability)
-- **`list-utils.ts`**: List actions shared by Board, Backlog and Archive (move to top/bottom, priority, assign to me, saving the order after drag and drop)
+- **`list-utils.ts`**: List actions shared by Board, Backlog and Archive (move to top/bottom, priority, assign to me or unassign, saving the order after drag and drop)
 - **`drag.ts`**: Shared drag state for cards and tasks, drop position calculation
 - **`context-menu.ts`**: Context menu of the cards
 - **`permissions.ts`**: Mirror of the backend policy, used only to show or hide UI elements (the backend enforces authorization)
@@ -83,9 +83,10 @@ All inline editors of the issue modal follow one behaviour:
 `components/my-work.ts` renders the My Work view from one request, `GET /api/me/issues` ([API](API)).
 
 - **Reuse instead of own components**: cards come from `createCardElement` with `CardOptions` (`showAssignee`, `showRelease`, `stageName`, `draggable`), the planning from `buildPlanningList` in `planning.ts` with `readOnly` and `itemSubline`. Without these options both produce the Board's card and planning, so My Work changes nothing on the Board.
-- **Layout**: one grid in `styles/pages/my-work.css`. Each band is a fixed track (padding, border, card gap) plus an `fr` track for its cards (2fr / 1fr / 2fr), so all card lanes are equally wide. The sizes come from the Board's custom properties (`--board-column-*`, `--card-gap`).
+- **Layout**: one grid in `styles/pages/my-work.css`. Each of the three bands is a fixed track (padding, border, card gap) plus a `2fr` track for its two card lanes, so all six card lanes are equally wide. The sizes come from the Board's custom properties (`--board-column-*`, `--card-gap`). The category headers sit in one sticky subgrid row (`.my-work-head`), whose lower edge is the line above the first lane. The project name is a pill (`.my-work-lane-pill`) positioned on the line above its lane; the cell padding is derived from the pill height (`--my-work-pill-height`), so it never touches the cards.
 - **No IDs or Board classes**: the My Work planning list renders without element IDs, and the grid does not use `.column` or `[data-status]`, because the Board queries these document-wide.
-- **Toolbar**: `filters: 'search'` in `VIEW_CONFIG` (`app.ts`). My Work applies only `filter.search` via `filterIssues`, the other filters belong to the selected project.
+- **Toolbar filters**: label, priority, user and release share one single-select dropdown (`createFilterDropdown` in `toolbar.ts`). Each `update…FilterOptions` only builds the option list, a new filter needs its markup (`<name>-filter-wrapper/-btn/-options`) and one such function. All toolbar dropdowns open and close via `bindDropdown`. The search fields clear with the same × (`bindSearchClear`) instead of the browser's own button.
+- **Toolbar**: `filters: 'my-work'` in `VIEW_CONFIG` (`app.ts`). My Work applies only `filter.search` and `filter.priority` via `filterIssues`, the other filters belong to the selected project.
 - **Data**: the list lives in the module, not in `state.issues` (the selected project's issues). `refreshApp()` reloads it while the view is visible, and `rerenderAfterIssueChange` merges edits from the issue dialog.
 
 ---

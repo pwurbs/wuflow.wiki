@@ -18,7 +18,7 @@ wuFlow is built with a clearly arranged layout that combines all relevant inform
 - **My Work**: Your active issues across all projects in one view, with your personal planning (see [The My Work View](#the-my-work-view))
 - **Board** (Main view): Displays issues in the usual Kanban style with configurable columns. You can freely drag and drop issues between columns and change the order within one column. Click on an issue card to view and adapt details.
 - **Planning Sidebar**: Placed on the right, this simple calendar view allows you to plan issues by dragging them to a specific date. This allows you additionally to plan issues and tasks over the next 10 days, keeping an eye on upcoming deadlines.
-- **User Menu**: In the top right corner, there is the menu of the currently logged in user. Currently, password management and log out is available.
+- **User Menu**: In the top right corner, there is the menu of the currently logged in user, shown with its name. Opened, it shows the email and role, password management and log out.
 - **Project Selection**: Select the project for which you want to see issues on the boards and in the planning sidebar.
 - **Filter Bar**: Placed above the board, this bar allows you to filter by label, priority, assignee, release, and text. The text filter matches the issue number, title and description; `#12` matches exactly issue 12, `12` every number containing 12. The filter influences the shown issue cards and planning entries.
 - **Backlog / Archive View**: Switches the main area to a list-based layout for managing open issues (Backlog) or completed and archived issues (Archive).
@@ -136,7 +136,7 @@ Deadlines can be assigned to issues and/or tasks. But **planned dates can only b
 - In the **Unplanned Deadlines** box at top of the Planning Sidebar, you see all issues with a deadline that **are not planned yet**. This is a kind of warning, that you should plan these issues.
 - Unplanned issues due 10+ days away are **hidden behind an expandable item**. This shall avoid too much noise in the Unplanned Deadlines box, especially if the due dates are far in the future.
 - **Issue or Task deadlines** are shown in the planning item card. In case of multiple deadlines per issue (issue deadline and task deadline or multiple task deadlines), then only the **earliest deadline** is shown.
-- When a task or issue **deadline is overdue** or if the **planned date is later than the due date**, then the deadline is **red-colored**.
+- The deadline is **red-colored** when it is **overdue**, when it is **later than the release date** of the issue's release, or when the **planned date is later than the deadline**. The tooltip names the reason. Deadlines on the cards follow the same rules, except for the planned date.
 - **Planned items in the past** are shown in a dedicated box "Past Planning". You should **delete these entries or move them to another day**.
 - Issues with status **Done** remain visible in the planning sidebar but are shown **faded with a strikethrough title**, so you can still see what was accomplished without the entry cluttering your active plan. Use the red cross to remove them once you no longer need them.
 - Issues **planned more than 10 days in the future** are collected in a box "Future Planning" at the bottom of the Planning Sidebar.
@@ -152,12 +152,12 @@ My Work shows all active issues assigned to you, from **all projects**, in one p
 <img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/my-work.png" alt="My Work" width="1000">
 
 - **Columns**: Not Started (Todo), In Progress (all stages between Todo and Done) and Done. Open (backlog) and archived issues are not shown.
-- **Project lanes**: each project with active issues of yours has its own row, sorted by project name, with the number of your issues.
-- **Cards** look like on the board, without the assignee (they are all yours) and without the release. In In Progress, a card shows the column the issue is in within its project (e.g. Testing), because In Progress combines several board columns.
-- **Order**: in Not Started and In Progress, the most urgent issues come first: overdue issues (issue or task deadline), then high priority, then issues planned for today, the next two days or a past day, then the rest. In Done, the most recently changed issues come first.
+- **Project lanes**: each project with active issues of yours has its own row. The project with the most issues in Not Started and In Progress comes first, so the project with the most going on is at the top. Done does not count. Projects with the same number are sorted by name. The project name stands on the line above its row.
+- **Cards** look like on the board, without the assignee (they are all yours) and without the release. For In Progress, a card shows the column the issue is in within its project (e.g. Testing), because In Progress combines several board columns.
+- **Order**: in Not Started, the most urgent issues come first: overdue issues (issue or task deadline), then high priority, then issues planned for today, the next two days or a past day, then the rest. For In Progress, the issues closest to Done come first, following the Kanban principle "walk the board from right to left": finish work before starting new work. Within the same column, the most urgent issues come first. In Done, the most recently changed issues come first.
 - **Editing**: click a card or a planning item to open the issue. Its fields offer the options of the issue's own project, and changes are saved to that project. My Work updates when you close the issue. Cards cannot be dragged here: change the status in the issue, or use the project's board.
 - **Planning**: the planning on the right works like the planning sidebar of the board, but shows your issues of all projects, each with its project name. It is read-only: plan issues in the issue itself or on the project's board.
-- **Filter**: the top bar shows only the text filter. It works like on the board (issue number, title and description) and filters the cards and the planning. The other filters belong to a single project and are not offered here.
+- **Filter**: the top bar shows the priority filter and the text filter. Both work like on the board (the text filter checks issue number, title and description) and filter the cards and the planning. Projects without a matching issue disappear. The other filters belong to a single project and are not offered here.
 
 ## The Backlog View
 
