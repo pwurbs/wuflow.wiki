@@ -45,11 +45,11 @@ Three roles are available, ordered from least to most privileged:
 
 ### Authorization Concept
 
-Authorization is enforced by a single **allowlist policy table** in `backend/permissions.go`. Every HTTP operation is mapped to a named action constant (e.g. `ActionArchiveIssue`), and each action explicitly lists the roles that may perform it. The `Can(role, action)` function is the sole entry point — no role logic lives in individual handlers.
+Authorization is enforced by a single **allowlist policy table** in `backend/permissions.go`. Every HTTP operation is mapped to a named action constant (e.g. `ActionArchiveIssue`), and each action explicitly lists the roles that may perform it. The `Can(role, action)` function decides every role-to-action question. The one rule beyond that is comment ownership: a regular user may edit or delete only their own comments, Admin and Sysadmin any comment. The comment handlers apply it via `isCommentModerator` (`backend/activity.go`).
 
-Each handler evaluates `Can()` at the **method-dispatch level**, before any database access. A missing or insufficient role always results in `403 Forbidden` before any side effects occur.
+`Can()` is evaluated in the route wrappers (`withRole`, `withProject`, …) before the handler runs and before any database access. A missing or insufficient role always results in `403 Forbidden` before any side effects occur. A regular user acting on someone else's comment gets `404 Not Found` instead (see [[API]], Update/Delete Comment).
 
-The frontend mirrors this policy in `static/js/permissions.ts` via `userCan(user, action)`. UI elements (archive/delete buttons, drag-drop targets) are hidden or blocked on the client side, while the backend remains the authoritative enforcement point.
+The frontend mirrors this policy in `static/js/permissions.ts` via `userCan(user, action)`, and the comment ownership rule via `isCommentModerator`. UI elements (archive/delete buttons, drag-drop targets) are hidden or blocked on the client side, while the backend remains the authoritative enforcement point.
 
 ## Initial Sysadmin
 
@@ -205,9 +205,10 @@ When the session ends while the app is open (24 h idle timeout, session revocati
 
 - **Re-login dialog**: If `/api/auth/refresh` fails, the app shows a "Session Expired" dialog instead of redirecting to the login page. The email is fixed to the current user. After a successful login, the failed request is sent again, so the pending change is saved. "Log Out" leaves the app like the logout in the user menu; the browser still warns about unsaved edits.
 - **Check on return**: When the tab becomes visible or the window gets focus, and on the first interaction after 10 minutes of inactivity, the app checks the session (at most once per minute). An expired session therefore shows the dialog before the user starts typing. There is no background keep-alive, so the 24 h idle timeout stays effective.
+- **Server errors are not logouts**: If the session cannot be renewed because of an internal error (e.g. the database), `/api/auth/refresh` answers 500 and the session stays valid: after a reload the user is still logged in once the server works again. Only a rejected refresh token deletes the cookies.
 - **Login in another tab**: An open dialog closes by itself once the session is valid again.
 - **Page loads**: An expired session at page load still redirects to the login page.
-- **Network errors are not logouts**: If the server cannot be reached (offline, timeout after 20 s, gateway error 502/503/504), the change is not saved and the app shows an error and a connection banner instead of logging out. Text being edited stays in its field; moved or reordered cards and tasks and changed fields return to their saved state. Read requests are retried once; changes are never resent automatically.
+- **Network errors are not logouts**: If the server cannot be reached (offline, timeout after 20 s, gateway error 502/503/504), the change is not saved and the app shows an error and a connection banner instead of logging out. Text being edited stays in its field. Moved or reordered cards and tasks and changed fields return to their saved state. Read requests are retried once, changes are never resent automatically. At page load a dialog asks to try again.
 
 ### Custom Secret Key
 

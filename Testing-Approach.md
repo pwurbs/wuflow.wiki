@@ -7,6 +7,7 @@
 | **Unit (Backend)** | Go logic, APIs, Math | `go test` | Yes |
 | **Unit (Frontend)** | Frontend state logic, Utilities | `vitest` | Yes |
 | **Type Check (Frontend)** | Type errors in the TypeScript sources | `tsc` | No |
+| **Type Check (E2E)** | Type errors in the Playwright specs | `tsc` | No |
 | **End-to-End** | Essential User Journeys | `playwright` | No |
 | **Go Fuzzing** | Edge Cases, Input Validation | `go test -fuzz` | No |
 | **Race Detection (Go)** | Data races in backend tests | `go test -race` | No |
@@ -22,6 +23,7 @@ Additionally, the whole repository is under security monitoring using [snyk.io](
 ## Backend Unit Testing (Go)
 All business logic, database interactions (via interfaces), and API handlers must be covered by unit tests.
 * **Focus:** Edge cases, error handling, and data validation (Title, Name, Color).
+* **Route permissions:** Every registered API route is checked against [swagger.json](https://github.com/pwurbs/wuflow/blob/main/docs/swagger.json) for each role and without login (see [[Backend-Architecture]], "Adding a new endpoint", step 6).
  
 ## Fuzz Testing (Go)
 We use Go's native fuzzing (`go test -fuzz`) to discover edge-case panics and security bypasses in our validation logic.
@@ -40,7 +42,9 @@ Any frontend module containing "decisions" (if/else, state transitions, data map
 * **Requirement:** Decouple state logic from the DOM.
 * **Tool:** Vitest (preferred for speed).
 * **Why:** Testing state transitions in a unit test is ~100x faster than in a browser.
+* **Time zones:** calendar dates reach the time zone only through the date helpers in `utils.ts`. `utils.test.ts` tests them again in New York and Auckland (`calendar dates in …`, setting `process.env.TZ`).
 * **Values that may be missing:** elements are read with `byId`/`bySelector` like in the app, so a missing element fails with its id or selector. Inside `expect(...)` use `?.`, the assertion fails on a missing value. Before calling or reusing a value that may be missing, check it with `assert(value)` from Vitest.
+* **Markup:** `mountPage('#user-modal-overlay')` (`tests/page-markup.ts`) puts copies of elements from `static/index.html` into the test page, so a removed or renamed element fails the tests that use it. `modal.test.ts` and `system-settings.test.ts` use it, the other tests still contain handwritten copies. Markup the app creates at runtime and generic elements are written in the test. A test that expects a value the markup already starts with (a title, `hidden`) sets a different one first, for example by opening another issue, otherwise it passes without the code it tests.
 * **Promises resolved by the test:** `Promise.withResolvers()`.
 * **Mocks:** before each test, every mock goes back to the implementation it was created with (`mockReset` in `vitest.config.ts`). A default answer in a `vi.mock` factory is therefore written as `vi.fn(async () => [])`, not `vi.fn().mockResolvedValue([])`, which the reset would remove. Each `describe` sets up its own DOM and mock answers and does not rely on an earlier one.
 * **Test order:** every run shuffles the tests (`sequence.shuffle` in `vitest.config.ts`), so a test that depends on an earlier one fails soon. To repeat a failing order, pass the seed the run printed: `npm test -- --sequence.seed=<seed>`.
@@ -48,8 +52,10 @@ Any frontend module containing "decisions" (if/else, state transitions, data map
 
 All Unit tests are located in the [static/js](https://github.com/pwurbs/wuflow/blob/main/static/js/README.md) directory.
 
-## Type Check (Frontend)
+## Type Check
 The TypeScript compiler checks the frontend sources and their tests (`npm run typecheck` in `static/js`). The build checks only the app sources. This suite also covers the tests and the build configs. Setup: [Frontend → Type Checking](Frontend#type-checking).
+
+Playwright runs the E2E specs without checking their types, so the compiler checks them separately (`npm run typecheck` in `playwright`).
 
 
 ## End-to-End (E2E) Tests

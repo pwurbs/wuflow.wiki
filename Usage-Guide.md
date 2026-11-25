@@ -100,7 +100,7 @@ We decided against treating (sub)tasks as separate issues like it's done in Jira
 As a consequence, tasks can only be managed as part of an issue and owns these properties:
 - **Title**: A short summary of the task (max. 100 chars).
 - **Deadline**: You can optionally assign a deadline only for one task. If set, then the task is considered in the planning sidebar too. See the Planning section below for more details.
-- **Done**: If checked, the task is considered done. 
+- **Done**: If checked, the task is considered done. A done task is never late, even if its deadline has passed.
 
 Tasks can also be deleted by clicking the cross icon in the task card. This action can't be undone. Sometimes it's better to delete to clean a long list of already done tasks.
 
@@ -152,9 +152,9 @@ My Work shows all active issues assigned to you, from **all projects**, in one p
 <img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/my-work.png" alt="My Work" width="1000">
 
 - **Columns**: Not Started (Todo), In Progress (all stages between Todo and Done) and Done. Open (backlog) and archived issues are not shown.
-- **Project lanes**: each project with active issues of yours has its own row. The project with the most issues in Not Started and In Progress comes first, so the project with the most going on is at the top. Done does not count. Projects with the same number are sorted by name. The project name stands on the line above its row.
+- **Project lanes**: each project with active issues of yours has its own row. Projects with high priority issues come first, the one whose high priority issue is due soonest at the top (overdue first, without deadline last, task deadlines count as well), then the one with more high priority issues. The other projects follow, the one with the most issues in Not Started and In Progress first. Issues in Done do not count. Projects that are equal in all of this are sorted by name. The project name stands on the line above its row.
 - **Cards** look like on the board, without the assignee (they are all yours) and without the release. For In Progress, a card shows the column the issue is in within its project (e.g. Testing), because In Progress combines several board columns.
-- **Order**: in Not Started, the most urgent issues come first: overdue issues (issue or task deadline), then high priority, then issues planned for today, the next two days or a past day, then the rest. For In Progress, the issues closest to Done come first, following the Kanban principle "walk the board from right to left": finish work before starting new work. Within the same column, the most urgent issues come first. In Done, the most recently changed issues come first.
+- **Order**: within a project, the cards keep the order of the project's board, so you arrange them there. For In Progress, the issues closest to Done come first, following the Kanban principle "walk the board from right to left": finish work before starting new work. Within the same column, the board order applies.
 - **Editing**: click a card or a planning item to open the issue. Its fields offer the options of the issue's own project, and changes are saved to that project. My Work updates when you close the issue. Cards cannot be dragged here: change the status in the issue, or use the project's board.
 - **Planning**: the planning on the right works like the planning sidebar of the board, but shows your issues of all projects, each with its project name. It is read-only: plan issues in the issue itself or on the project's board.
 - **Filter**: the top bar shows the priority filter and the text filter. Both work like on the board (the text filter checks issue number, title and description) and filter the cards and the planning. Projects without a matching issue disappear. The other filters belong to a single project and are not offered here.
@@ -238,7 +238,7 @@ In the Board Columns section you see six boxes side by side representing the ful
 - **Active column**: has a non-empty name — the column is visible on the board and in the issue status dropdown.
 - **Inactive column**: empty name — the column is hidden on the board. Issues already assigned to that status are preserved but not visible until the column is re-enabled.
 
-Rules for column names: letters, digits and single spaces only, max 15 characters. Empty = hidden.
+Rules for column names: letters (including umlauts and accented letters), digits, single spaces and hyphens between them only, max 15 characters. Empty = hidden.
 
 Click **Save Columns** to apply the changes. The board updates immediately. If a column being deactivated still has issues, a confirmation dialog warns you before saving.
 

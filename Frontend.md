@@ -34,7 +34,7 @@ Each file in `static/js/` is an ES module. Paths relative to `static/js/`:
 - **`status-config.ts`**: Status constants and accessors for the configurable board columns
 - **`domain-constants.ts`**, **`validation-config.ts`**: Mirrors of backend constants (priorities, release statuses, roles, default project ID, input limits); keep them in sync with the backend
 - **`markdown.ts`**: Markdown rendering with marked and DOMPurify (npm packages, bundled by Vite)
-- **`utils.ts`**: Helper functions (HTML escaping, notifications, confirm dialogs, character counters, etc.)
+- **`utils.ts`**: Helper functions (HTML escaping, notifications, confirm dialogs, character counters, etc.). Calendar dates (deadlines, planned and release dates) stay `YYYY-MM-DD` strings as the API sends them (type `CalendarDate` in `models.ts`): they are compared as strings and computed or shown only via `todayISO`, `addDaysISO`, `parseISODate` and `formatISODate`, never via `new Date('YYYY-MM-DD')`, which reads midnight UTC and shows the day before west of UTC.
 - **`tests/`**: Vitest unit tests, one file per module
 
 ### Style Structure
@@ -52,6 +52,7 @@ The styles in `static/styles/` follow the 7-1 pattern known from Sass, reduced t
 - **Import order**: `main.css` imports all files of the app page, in the order of the table. This order is the cascade order: a page style can adapt a component, not the other way round.
 - **Login page**: `login.html` does not use `main.css`. It links only `variables.css`, `reset.css`, `typography.css` and `pages/login.css`.
 - **Spacing**: padding and gaps of new rules use the spacing scale `--space-*` in `abstracts/variables.css` (steps of 4px; add a step when needed). Older files still use literal values. Border widths stay literal.
+- **Radius**: corner radii use the custom properties `--radius-*` in `abstracts/variables.css`, chosen by purpose, not by value: two purposes may share a value today. Circles (`50%`), resets to `0` and drawn symbols stay literal. Some older rules still use other literal values.
 - **Typography**: font sizes and weights are collected in `base/typography.css`. Before adding them to a component or page file, check whether a selector group there already covers the element.
 - **Fonts**: Figtree (text, `--font-sans`) and Gabarito (headings, `--font-display`) are self-hosted in `static/fonts/` under the SIL Open Font License (see `CREDITS.md`), so the browser makes no third-party request. Markdown written by users (description, comments) always uses the text font.
 - **Colors**: all colors, including tints and shadows, come from the custom properties in `abstracts/variables.css`. Only label colors are set inline, because users pick them. Blue exists in two variables: `--accent-blue` (text, icons, borders and tints) and `--fill-blue` (fills behind white text, e.g. primary buttons, avatars, ticked checkboxes). Red text uses `--danger-text`, red fills `--danger-color`. White text on a fill uses `--text-on-fill`, and the fills dark enough for it are `--fill-blue`, `--fill-green`, `--fill-red` and `--fill-amber`.
@@ -161,14 +162,36 @@ The application initializes by fetching **only active issues**. Open and archive
 All three views share one cache (`static/js/issue-lists.ts`). Every list it loads is merged into the client-side issue state, so a list is fetched at most once per refresh, whichever view asks for it first:
 
 -   **Refresh**: `refreshApp()` (initial load, view switch to Board/Backlog/Archive, closing the issue modal, project switch) reloads the active issues and drops the cached open/archived lists. The lists the currently visible view needs are fetched **in the same parallel wave** as the active issues, the status config, labels, releases, users and projects. Lists of views that are not visible are **not** fetched, so background refreshes do not trigger unnecessary heavy payloads.
+-   **Superseded refresh**: a refresh stores issues, status config, labels, releases, users and projects together once everything has arrived, and only if no newer refresh (e.g. after a project switch) has started meanwhile. Until then the previous project's data stays on screen.
+-   **Failed refresh**: if any of these requests fails, nothing is stored, and the issue lists loaded before stay usable. A failed project switch returns to the project on screen (`state.loadedProjectId`). Two requests may fail alone: without the status config the board keeps the column names loaded for this project, else it shows the default columns, and without My Work that view keeps its last list, or says that the issues are not loaded. If the selected project was deleted elsewhere, its requests answer 404 and the app selects another project. Until the first refresh has succeeded, and if the project on screen was deleted and the next one cannot be loaded, a dialog asks to try again.
+-   **Data of the selected project**: Project Settings show the column names, and the issue dialog uses the cached options, only if `state.statusConfig.project_id` is the selected project. Otherwise Project Settings show no form, so another project's names or the defaults cannot be saved, and the dialog fetches the options.
 -   **View Switch to Backlog / Archive**: these views trigger a refresh, which already includes their list.
 -   **View Switch to Releases**: does not trigger a refresh. It fetches only the lists that are not cached yet (e.g. only the archived issues when coming from the Backlog) and costs no request at all when both are cached.
 -   **Concurrent requests**: a view that asks for a list while it is still being fetched (e.g. switching to Releases while a refresh is in flight) joins that request instead of fetching the list again.
--   **Release delete / trigger**: these change issues server-side (release assignment cleared, Done issues archived), so the Releases view reloads the active, open and archived issues in one parallel wave.
+-   **Release delete / trigger**: these change issues server-side (release assignment cleared, Done issues archived), so the Releases view reloads the active, open and archived issues in one parallel wave. During a project switch it leaves that to the refresh of the switch.
+-   **Release create**: the Releases view reloads the releases and stores them only if their project is still on screen (`state.loadedProjectId`).
 
 **Rationale for splitting Open issues:** The Board view already excludes *Open* issues client-side (they are only shown in the Backlog). Backlogs tend to accumulate many items over time, making them a prime candidate for deferral.
 
-**Why one parallel wave:** the server answers these requests in a few milliseconds, so on slow or mobile connections the cost is the number of *sequential* round trips, each of which can take hundreds of milliseconds. With the bundled frontend and compression, HTTP/2 on the reverse proxy makes no measurable difference for these waves.
+**Why one parallel wave:** the server answers these requests in a few milliseconds, so on slow or mobile connections the cost is the number of *sequential* round trips, each of which can take hundreds of milliseconds. Browsers open at most 6 connections per host over HTTP/1.1, so with latency the 7th request of a wave (My Work, Backlog, Archive) costs an extra round trip. [HTTP/2 on the reverse proxy](Deployment#http2) avoids it.
+
+**Why hidden views are redrawn:** `refreshApp()` and the re-render functions in `app.ts` also redraw the Board and its planning panel while another view is visible. This is deliberate: it costs only a few milliseconds (measured with a few hundred issues), and the Board is up to date when the user switches back.
+
+---
+
+## Errors
+
+Each API error is shown once, where it ends, that is where it is no longer thrown. This is the frontend counterpart of [Backend Architecture](Backend-Architecture#errors-and-logging).
+
+| Nr | Case | How |
+|----|------|-----|
+| 1 | The caller can handle the error (`api.ts`, `issue-lists.ts`) | Throw. An expected status (401, 404, 409) may be a return value. |
+| 2 | A save ends | `showNotification(errorMessage(err), 'error')`, or in place in the open dialog or form. |
+| 3 | A load ends | `showLoadFailure(what, err)`, or `showListLoadFailure` in place of the list. |
+| 4 | A reload after a successful save ends | The save is reported as saved: `showNotification(loadFailureMessage('Release created, but the releases', err), 'error')`, or success if the list shows the failure in place. |
+| 5 | The error concerns nobody: a superseded load, the session check, the version, logout | Drop it, with a comment saying why. |
+
+There is one toast, so `showLoadFailure` leaves an error on screen in place: it may be a failed save, and several loads failing together give one message. The connection banner does not replace the message, because the next request that succeeds hides it.
 
 ---
 
