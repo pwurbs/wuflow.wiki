@@ -19,8 +19,9 @@ Each file in `static/js/` is an ES module. Paths relative to `static/js/`:
 
 - **`app.ts`**: Entry point of the app page: loads the data, sets up the views and refreshes them
 - **`login.ts`**: Entry point of the login page
-- **`components/`**: One module per view or UI part: My Work, Board, Backlog, Archive, Releases, planning panel, system and project settings, issue modal (with `tasks.ts`, `activity.ts`, `editor-toolbar.ts`, `issue-dropdowns.ts` and `planned-dates.ts`), card, toolbar
+- **`components/`**: One module per view or UI part: My Work, Board, Backlog, Archive, Releases, planning panel, system and project settings, issue modal (with `tasks.ts`, `activity.ts`, `editor-toolbar.ts`, `issue-dropdowns.ts`, `planned-dates.ts` and `issue-link-titles.ts`), card, toolbar, quick tooltip
 - **`my-work-order.ts`**: Pure functions of the My Work view: project lanes, status categories and the order within a cell
+- **`routes.ts`**, **`router.ts`**: URL scheme as pure functions, and its browser history (see [Routing](#routing))
 - **`state.ts`**: Core client-side state management
 - **`models.ts`**: Types of the API resources (issue, release, user, …); mirror of the structs in `backend/models.go`
 - **`issue-lists.ts`**: Shared cache that loads the open/archived issue lists on demand and merges them into the issue state (see [Data Loading](#data-loading))
@@ -53,6 +54,7 @@ The styles in `static/styles/` follow the 7-1 pattern known from Sass, reduced t
 - **Login page**: `login.html` does not use `main.css`. It links only `variables.css`, `reset.css`, `typography.css` and `pages/login.css`.
 - **Spacing**: padding and gaps of new rules use the spacing scale `--space-*` in `abstracts/variables.css` (steps of 4px; add a step when needed). Older files still use literal values. Border widths stay literal.
 - **Radius**: corner radii use the custom properties `--radius-*` in `abstracts/variables.css`, chosen by purpose, not by value: two purposes may share a value today. Circles (`50%`), resets to `0` and drawn symbols stay literal. Some older rules still use other literal values.
+- **Tooltips**: information needed to use the app, such as what a click does, gets the quick tooltip: the element's `data-tooltip`, shown after `--tooltip-delay` by `components/tooltip.ts` in one element on the page body (styled in `components/tooltips.css`), above the element or below it at the top edge. Being on the body, it is never clipped by a scrolling area such as the description. Details that are only nice to know, such as full names or label names, use the `title` attribute, which the browser shows after its own longer delay. Inactive elements get no tooltip. A button with only an icon also gets an `aria-label`, because `data-tooltip` gives it no name. A `<template>` child gives the tooltip structured content, such as the open tasks of a card. The main menu keeps its own tooltip beside the button, with an arrow, which suits the vertical bar.
 - **Typography**: font sizes and weights are collected in `base/typography.css`. Before adding them to a component or page file, check whether a selector group there already covers the element.
 - **Fonts**: Figtree (text, `--font-sans`) and Gabarito (headings, `--font-display`) are self-hosted in `static/fonts/` under the SIL Open Font License (see `CREDITS.md`), so the browser makes no third-party request. Markdown written by users (description, comments) always uses the text font.
 - **Colors**: all colors, including tints and shadows, come from the custom properties in `abstracts/variables.css`. Only label colors are set inline, because users pick them. Blue exists in two variables: `--accent-blue` (text, icons, borders and tints) and `--fill-blue` (fills behind white text, e.g. primary buttons, avatars, ticked checkboxes). Red text uses `--danger-text`, red fills `--danger-color`. White text on a fill uses `--text-on-fill`, and the fills dark enough for it are `--fill-blue`, `--fill-green`, `--fill-red` and `--fill-amber`.
@@ -86,9 +88,35 @@ All inline editors of the issue modal follow one behaviour:
 - **Reuse instead of own components**: cards come from `createCardElement` with `CardOptions` (`showAssignee`, `showRelease`, `stageName`, `draggable`), the planning from `buildPlanningList` in `planning.ts` with `readOnly` and `itemSubline`. Without these options both produce the Board's card and planning, so My Work changes nothing on the Board.
 - **Layout**: one grid in `styles/pages/my-work.css`. Each of the three bands is a fixed track (padding, border, card gap) plus a `2fr` track for its two card lanes, so all six card lanes are equally wide. The sizes come from the Board's custom properties (`--board-column-*`, `--card-gap`). The category headers sit in one sticky subgrid row (`.my-work-head`), whose lower edge is the line above the first lane. The project name is a pill (`.my-work-lane-pill`) positioned on the line above its lane; the cell padding is derived from the pill height (`--my-work-pill-height`), so it never touches the cards.
 - **No IDs or Board classes**: the My Work planning list renders without element IDs, and the grid does not use `.column` or `[data-status]`, because the Board queries these document-wide.
-- **Toolbar filters**: label, priority, user and release share one single-select dropdown (`createFilterDropdown` in `toolbar.ts`). Each `update…FilterOptions` only builds the option list, a new filter needs its markup (`<name>-filter-wrapper/-btn/-options`) and one such function. All toolbar dropdowns open and close via `bindDropdown`. The search fields clear with the same × (`bindSearchClear`) instead of the browser's own button.
+- **Toolbar filters**: label, priority, user and release share one single-select dropdown (`createFilterDropdown` in `toolbar.ts`). Each `update…FilterOptions` only builds the option list, a new filter needs its markup (`<name>-filter-wrapper/-btn/-options`) and one such function. All toolbar dropdowns open and close via `bindDropdown`. The search fields clear with the same × (`bindSearchClear`) instead of the browser's own button. In a narrow window the filters shrink like the board columns, the search field first, down to `--toolbar-filter-min-width` and `--issue-filter-input-min-width`. Below that the page scrolls sideways. A filter with a chosen value is as wide as its list (`--dropdown-options-max-width`), longer values end in "…".
 - **Toolbar**: `filters: 'my-work'` in `VIEW_CONFIG` (`app.ts`). My Work applies only `filter.search` and `filter.priority` via `filterIssues`, the other filters belong to the selected project.
 - **Data**: the list lives in the module, not in `state.issues` (the selected project's issues). `refreshApp()` reloads it while the view is visible, and `rerenderAfterIssueChange` merges edits from the issue dialog.
+
+---
+
+## Routing
+
+Views, projects and issues have their own URL, so bookmarks, reloads, shared links and the browser's Back and Forward work. wuFlow stays a single page with one `index.html`: the server delivers it for every app path (see [Delivery](#delivery)), and the app reads the view from the URL. Filters are not part of the URL.
+
+| Path | Shows |
+|------|-------|
+| `/` | Board of the project selected last (stored in the browser), shown as `/projects/{id}/board` |
+| `/my-work` | My Work |
+| `/system-settings` | System Settings (role sysadmin) |
+| `/projects/{id}/board`, `…/backlog`, `…/archive`, `…/releases`, `…/settings` | The view of that project |
+| `/issues/{id}` | The issue dialog over a view (see below). No project in the path: the link stays valid when the issue moves to another project |
+
+- **One scheme, two copies**: `routes.ts` turns paths into routes and back with pure functions. `isAppPath` in `backend/server.go` uses the same regular expression and the same list of views without a project. Change both together. IDs have at most 15 digits.
+- **The URL decides**: a project in the URL is selected and stored as the last one, for an issue's URL the issue's project. Without one, the stored project is used. Choosing a project in the toolbar changes the URL.
+- **History entries**: switching the view or the project adds an entry (`pushState`), Back and Forward show the entry's view without adding one. When the app corrects the URL itself (another project than the URL named, `/`), it replaces the entry (`replaceState`).
+- **Dialogs without a URL** (release, project, user, password and the confirm dialogs) are closed by Back and Forward like their Cancel button. New Issue has no URL either, but is closed like an issue (below).
+- **Issue dialog**: opening an issue in the app adds an entry with the issue's URL, the view behind stays (also My Work, also an issue of another project). Cards stay plain elements, not links, because of drag and drop.
+  - **Closing** (Done, Cancel, delete, archive, deleted elsewhere) goes back to the view's entry. If the app was loaded with the issue's URL, there is no such entry: closing replaces the URL with the view's, so Back does not return to the issue. Moving the issue to another project keeps its URL.
+  - **Back and Forward** close the dialog. They cannot be cancelled, so if an editor holds unsaved text (the same condition as the browser's warning on reload, or a title or description typed into a new issue), the app restores the dialog's entry, asks "Discard changes?" and closes only on Discard. While Done is saving or asking, Back only restores the entry. Forward to an issue's entry opens the issue again.
+  - **Loaded with an issue's URL** (reload, bookmark, shared link): the app loads the issue first. The view behind is the one it was opened from, which the entry keeps across a reload (`history.state`). A link opened elsewhere has no such entry and shows the view that lists the issue's status (`viewForIssueStatus`): the Backlog for an open issue, the Archive for an archived one, the Board for all others.
+- **Nav links**: the nav entries are links (`<a href>`), so a new tab, a middle click and "Copy link" work. `router.ts` keeps their `href` up to date when the project changes and handles a plain left click in the page. A click with a modifier key or another mouse button is left to the browser. Only New Issue stays a button, it has no URL. Like every link, the entries respond to Enter, not to Space. The project names of the My Work lanes are such links to the project's Board, which select that project.
+- **Copy issue link** in the context menu of a card copies the issue's full URL. Like "Copy issue ID", it needs the browser's clipboard API, which works only over HTTPS and on localhost: over plain HTTP it reports "Failed to copy to clipboard".
+- **Errors**: a project that does not exist or that the user may not see (the API answers both with 404) falls back to another project with the message "Project not found". An issue that was deleted or may not be seen shows the Board of the stored project with the message "Issue not found". A view the role may not open (`canOpenView` in `permissions.ts`, today Project Settings for the role user and System Settings for every role but sysadmin) falls back to the Board with a message. The URL grants nothing: the server delivers `index.html` without checking project or role, the API checks every request.
 
 ---
 
@@ -96,7 +124,7 @@ All inline editors of the issue modal follow one behaviour:
 
 Vite (`static/js/vite.config.ts`) bundles both pages for production:
 
-- **One script and one stylesheet per page.** Images, favicons and fonts are copied. All files go to `static/dist/app/assets/` with a content hash in their name (e.g. `index-yqFe3kfx.js`), and the built HTML pages reference these names.
+- **One script and one stylesheet per page**, plus one small script that both pages share: `routes.ts` (the URL scheme, which the login page needs for `next`). Vite puts shared code into its own file, and each page names it as `modulepreload`, so the browser fetches it together with the page's script, without waiting for it. Images, favicons and fonts are copied. All files go to `static/dist/app/assets/` with a content hash in their name (e.g. `index-yqFe3kfx.js`), and the built HTML pages reference these names.
 - **Why**: unbundled, the first load of the app took about 60 requests, which dominated the load time on slow connections. The content hashes make long-term caching safe without versioning code of our own (see [Delivery](#delivery)).
 - **License comments** of the bundled libraries are kept. The modulepreload polyfill is disabled, because every current browser supports modulepreload natively.
 
@@ -134,7 +162,9 @@ Elements that are always on the page are read with `byId(id, HTMLInputElement)` 
 |------|----------------|-----------------|
 | `/assets/*` — bundled scripts, styles, images, favicons | None | `public, max-age=31536000, immutable` |
 | `/login` — login page | None | `no-cache` + `ETag` |
-| Everything else, e.g. `/` — the app's `index.html` | Valid session, otherwise `302` to `/login` | `no-cache` + `ETag` |
+| Everything else: the app paths of [Routing](#routing) (`/`, `/my-work`, `/projects/…`) get the app's `index.html`, any other path `404` | Valid session, otherwise `302` to `/login` | `no-cache` + `ETag` |
+
+- **App paths**: `serveAppPaths` delivers `index.html` for every path `isAppPath` accepts, after the session check, with the same `ETag` as `/`. A trailing slash, an unknown view or an encoded slash (`%2F`) is no app path. The build references its files with absolute paths (`base: '/'` in `vite.config.ts`), so they load under any app path.
 
 - **Public assets**: the file names under `/assets/` contain content hashes and change with every build, so they cannot be allowlisted individually. The login page needs some of them before a session exists. They contain only the open-source frontend code, never API data or user content.
 - **Separate asset route**: `/assets/` has its own file server, rooted at the `assets` directory of the build (`fs.Sub`). No request path, however encoded (e.g. `/assets/%2e%2e/`), can reach a file outside that directory, such as the app's `index.html`. A literal `..` in the path is redirected by Go's `ServeMux` to the cleaned path, which then goes through the login check.

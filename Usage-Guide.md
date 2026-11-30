@@ -15,8 +15,9 @@ Only users having the sysadmin role are allowed to access the system settings vi
 
 wuFlow is built with a clearly arranged layout that combines all relevant information in one view:
 - **Main Menu**: In the left sidebar, you can switch between the different views of the application, in three sections: your personal view (My Work), the selected project (New issue, Backlog, Board, Archive, Releases, Project Settings) and the system (System Settings)
+- **Links**: Every view and every opened issue has its own address in the browser. Bookmark it, reload it or send it to a colleague, and the browser's Back and Forward buttons move between the views. Ctrl/Cmd-click on a menu entry opens the view in a new tab. If you are not logged in, wuFlow opens the page after the login.
 - **My Work**: Your active issues across all projects in one view, with your personal planning (see [The My Work View](#the-my-work-view))
-- **Board** (Main view): Displays issues in the usual Kanban style with configurable columns. You can freely drag and drop issues between columns and change the order within one column. Click on an issue card to view and adapt details.
+- **Board** (Main view): Displays issues in the usual Kanban style with configurable columns. You can freely drag and drop issues between columns and change the order within one column. Click on an issue card to view and adapt details. Right-click a card on the Board or in the Backlog for its context menu: move it to the top or bottom, set or remove high priority, assign it to yourself or unassign it, copy the issue ID or a link to it.
 - **Planning Sidebar**: Placed on the right, this simple calendar view allows you to plan issues by dragging them to a specific date. This allows you additionally to plan issues and tasks over the next 10 days, keeping an eye on upcoming deadlines.
 - **User Menu**: In the top right corner, there is the menu of the currently logged in user, shown with its name. Opened, it shows the email and role, password management and log out.
 - **Project Selection**: Select the project for which you want to see issues on the boards and in the planning sidebar.
@@ -76,7 +77,7 @@ Click on **Save** to create the issue. There will be a green notification toast 
 <img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/issue.png" alt="Issue Details" width="900">
 
 ### Editing Issues
-Click on an issue card to view and adapt details. In addition to title and description, there are these properties available:
+Click on an issue card to view and adapt details. The address of the opened issue can be shared as a link, or copied without opening the issue via **Copy issue link** in the context menu of the card (right-click). Back closes the issue, after asking if unsaved text would be lost. In addition to title and description, there are these properties available:
 - **Status**: The current status of the issue (OPEN, TODO, the configured board column names, DONE). The ARCHIVED status can only be entered in the Archive view or when clicking the "Archive Issue" button.
 - **Planned Date(s)**: Here you can assign one or more dates when you intend to work on this issue or define a follow-up date. If set, then the issue is placed in the planning sidebar. As an alternative, the planned date can be set by dragging the issue card on the board onto one of the days in the planning sidebar.
 - **Deadline**: Here you can assign a deadline for the issue. If set, then the issue is considered in the planning sidebar. See the Planning section below for more details.
@@ -90,6 +91,10 @@ See [this article](https://medium.com/@pwurbs/issue-attributes-what-you-actually
 In the bottom right corner there is information when and by whom the issue was created and lastly updated. The user is indicated using the users badge. These fields are automatically filled and can't be edited.
 
 The Issue details view is closed by clicking the DONE button at the bottom of the view. If the description, a comment or the new-task field holds unsaved text, you are asked whether to save it before the view closes. All other fields are saved automatically.
+
+To refer to another issue in the description or a comment, write its number with a hash, e.g. `#123`, or paste it via **Copy issue ID** in the context menu of its card. It shows as a link that opens the issue in a new tab, and pointing at it shows the issue's title. A pasted link to an issue, e.g. from **Copy issue link**, shows as `#123` too, but only in the view: in the editor it stays the full link.
+
+`#123` stays plain text inside code, inside the text of a link, and directly after a letter, a digit or `/`. To write it without a link, put a backslash in front: `\#123`.
 
 In the description and in comments, Ctrl+Enter (Cmd+Enter on macOS) saves and Escape cancels. If you changed the text, you are asked first. In the title and in task titles, Enter saves and Escape cancels. While a field is being saved, it is greyed out.
 
@@ -152,7 +157,7 @@ My Work shows all active issues assigned to you, from **all projects**, in one p
 <img src="https://github.com/pwurbs/wuflow/blob/main/docs/screenshots/my-work.png" alt="My Work" width="1000">
 
 - **Columns**: Not Started (Todo), In Progress (all stages between Todo and Done) and Done. Open (backlog) and archived issues are not shown.
-- **Project lanes**: each project with active issues of yours has its own row. Projects with high priority issues come first, the one whose high priority issue is due soonest at the top (overdue first, without deadline last, task deadlines count as well), then the one with more high priority issues. The other projects follow, the one with the most issues in Not Started and In Progress first. Issues in Done do not count. Projects that are equal in all of this are sorted by name. The project name stands on the line above its row.
+- **Project lanes**: each project with active issues of yours has its own row. Projects with high priority issues come first, the one whose high priority issue is due soonest at the top (overdue first, without deadline last, task deadlines count as well), then the one with more high priority issues. The other projects follow, the one with the most issues in Not Started and In Progress first. Issues in Done do not count. Projects that are equal in all of this are sorted by name. The project name stands on the line above its row. Click it to open the project's board.
 - **Cards** look like on the board, without the assignee (they are all yours) and without the release. For In Progress, a card shows the column the issue is in within its project (e.g. Testing), because In Progress combines several board columns.
 - **Order**: within a project, the cards keep the order of the project's board, so you arrange them there. For In Progress, the issues closest to Done come first, following the Kanban principle "walk the board from right to left": finish work before starting new work. Within the same column, the board order applies.
 - **Editing**: click a card or a planning item to open the issue. Its fields offer the options of the issue's own project, and changes are saved to that project. My Work updates when you close the issue. Cards cannot be dragged here: change the status in the issue, or use the project's board.
