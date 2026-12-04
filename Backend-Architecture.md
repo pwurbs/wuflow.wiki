@@ -113,8 +113,8 @@ func checkProjectAccess(w, r) (int, bool) {
 This helper sits at the single chokepoint reached by the project factories (`withProject`, `withProjectResource`). Which projects a user may access is defined once, in `accessibleProjects(userID)` (`db.go`): a subquery of the allowed project IDs, today all projects. Three paths use it:
 
 - `ProjectAccessible`, called by `checkProjectAccess` for every project-scoped route.
-- `GetMyActiveIssues` (`GET /api/me/issues`), which lists issues across projects and filters them by the same subquery.
 - `GetAccessibleIssue`, called by the issue factories (`withIssue`, `withIssueResource`) for every route under `/api/issues/{iId}`.
+- `GetMyActiveIssues` (`GET /api/me/issues`), which lists issues across projects and filters them by the same subquery.
 
 When the `project_users` table lands, the membership rule goes into `accessibleProjects` (marked `TODO(per-project-membership)`) and applies to all three.
 
